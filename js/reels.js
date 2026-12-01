@@ -153,6 +153,7 @@ const REELS = [
 
 /* ---------- rule reels generated from the notes-based data tables ---------- */
 V.chart = (lag, by, hl) => `<div class="rchart">${southSVG(lag, by, { highlightHouse: hl })}</div>`;
+V.vgrid = (v) => { const rows = VEXAMPLE_ROWS(v); return `<div class="vgrid" data-phases="${rows.length}" data-phase="0">${rows.map(([sg, lab], k) => `<div class="vph" data-p="${k}">${vargaGridSVG(v, sg, { label: lab, anim: true })}</div>`).join('')}</div>`; };
 V.north = (marks, lag, centre) => svg(southGrid(marks, lag === undefined ? 0 : lag, centre));
 /* 27-nakshatra ring with highlighted segments: segs = [[index, colour], …] */
 V.nak = (segs, c1, c2) => { let s = '';
@@ -221,8 +222,10 @@ function ruleReels() {
     rules.push(R('predictive', `${ord(h)} house: ${n}`, `${k}.\nKaraka: ${kar}.\nBody: ${body}.\nGroups: ${groups.join(', ')}.`, () => V.north(mk), `Karaka of the ${ord(h)} house?`, kar + '.')); });
   DASHA_ORDER.forEach((lord, k) => { const ns = [k, k + 9, k + 18];
     rules.push(R('math', `${lord}'s nakshatras`, `${ns.map((i) => NAK[i].n).join(', ')}.\nThey are 120° apart.\n${lord} dasha: ${PL[lord].dasha} years, ${ord(k + 1)} in the cycle.`, () => V.nak(ns.map((i) => [i, PL[lord].col]), lord, `${PL[lord].dasha} years`), `Which planet rules ${NAK[ns[1]].n}?`, `${lord}.`)); });
-  Object.keys(VRULES).forEach((v) => { const ex1 = 2 * 30 + 17.5, ex2 = 3 * 30 + 17.5;
-    rules.push(R('math', `${v} ${VARGAS[v].name}`, `${VRULES[v].map(([a, b]) => `${a}: ${b}`).join('\n')}\nGemini 17°30′ → ${SIGNS[VARGAS[v].f(ex1)].n}; Cancer 17°30′ → ${SIGNS[VARGAS[v].f(ex2)].n}.`, () => V.parts(v), `Gemini 17°30′ in the ${v}?`, `${SIGNS[VARGAS[v].f(ex1)].n} — ${VARGAS[v].how(ex1)}.`)); });
+  const vargas = [];
+  Object.keys(VARGAS).filter((k) => k !== 'D1').forEach((v) => { const rows = VEXAMPLE_ROWS(v); const ex1 = rows[0][0] * 30 + 17.5;
+    const r = R('math', `${v} ${VARGAS[v].name}`, VSIMPLE[v].slice(1).join('\n'), () => V.vgrid(v), `${SIGNS[rows[0][0]].n} 17°30′ in the ${v}?`, `${SIGNS[VARGAS[v].f(ex1)].n} — ${VARGAS[v].how(ex1)}.`);
+    r.dur = 3800 * rows.length + 800; vargas.push(r); rules.push(r); });
   (window.YOGA_DEFS || []).forEach((y) => { const by = {}; Object.entries(y.ex.pl).forEach(([p, sg]) => (by[sg] = by[sg] || []).push({ t: PL[p].a, col: PL[p].col }));
     rules.push(R('predictive', `${y.n} yoga`, y.rule.replace(/<[^>]+>/g, ''), () => V.chart(y.ex.lag, by, y.ex.hl), `Results of ${y.n} yoga?`, y.res)); });
   (window.FORMULAS || []).forEach((f) => forms.push(R(FGROUP[f.g] || 'math', f.t, f.ex.replace(/<[^>]+>/g, ''), () => V.formula(f.f, '', true), `State the rule: ${f.t}.`, f.f.replace(/<br>/g, '; '))));
@@ -295,7 +298,7 @@ function ruleReels() {
   S('Avasthas: mood and age', 'Baladi: the planet\'s age by degree.\nJagradadi: awake in own or exalted sign, dreaming in a friend\'s, asleep in an enemy\'s.\nDeeptadi: ten moods — Deepta when exalted, Deena when debilitated.', () => V.seq([['Baladi', 'age'], ['Jagradadi', 'alertness'], ['Deeptadi', 'mood']], col('predictive')), 'Jagradadi state in own sign?', 'Jagrat (awake) — full results.');
   S('Signs in one breath', 'Modality repeats every 3 signs: movable, fixed, dual.\nElement repeats every 4: fire, earth, air, water.\nOdd signs are male; even signs are female.', () => V.wheel([[0, 'M', RED], [1, 'F', GREEN], [2, 'D', SKY], [3, 'M', VIOLET], [4, 'F', RED], [5, 'D', GREEN]]), 'Is Scorpio movable, fixed or dual?', 'Fixed.');
   S('Answering a chart question', 'Note the lagna and its lord.\nMark each planet\'s house and sign.\nCheck dignity: exalted, own, friend, enemy, debilitated.\nList the yogakaraka, badhaka and marakas.\nLook for yogas from lagna, Moon and Sun.', () => V.seq([['1', 'lagna + lord'], ['2', 'houses and signs'], ['3', 'dignities'], ['4', 'YK, badhaka, marakas'], ['5', 'yogas']], col('predictive')), 'First step for any chart question?', 'Note the lagna and its lord.');
-  return { rules, forms, nak, yogas, simple };
+  return { rules, forms, nak, yogas, simple, vargas };
 }
 
 App.sectionCounts = App.sectionCounts || {};
@@ -319,11 +322,11 @@ App.register('reels', (root) => {
 
   let mood = localStorage.getItem('praveena.reels.mood') || 'flute';
   let order = localStorage.getItem('praveena.reels.order') || 'shuffle';
-  const GEN = ruleReels(); const DECKS = { concepts: REELS, simple: GEN.simple, nak: GEN.nak, yogas: GEN.yogas, rules: GEN.rules, formulas: GEN.forms };
+  const GEN = ruleReels(); const DECKS = { concepts: REELS, simple: GEN.simple, nak: GEN.nak, yogas: GEN.yogas, vargas: GEN.vargas, rules: GEN.rules, formulas: GEN.forms };
   DECKS.all = [...REELS, ...GEN.simple, ...GEN.nak, ...GEN.yogas, ...GEN.rules, ...GEN.forms];
   let deck = localStorage.getItem('praveena.reels.deck') || 'simple';
   if (!DECKS[deck]) deck = 'simple';
-  $('#rs-deck', wrap).replaceWith(Object.assign(segmented([['simple', `Predictive made simple (${GEN.simple.length})`], ['yogas', `Yogas made simple (${GEN.yogas.length})`], ['nak', `Nakshatras (${GEN.nak.length})`], ['concepts', `Concepts (${REELS.length})`], ['rules', `Every rule (${GEN.rules.length})`], ['formulas', `Formulas (${GEN.forms.length})`], ['all', `All (${DECKS.all.length})`]], deck, (v) => { deck = v; localStorage.setItem('praveena.reels.deck', v); }), { id: 'rs-deck' }));
+  $('#rs-deck', wrap).replaceWith(Object.assign(segmented([['simple', `Predictive made simple (${GEN.simple.length})`], ['yogas', `Yogas made simple (${GEN.yogas.length})`], ['nak', `Nakshatras (${GEN.nak.length})`], ['vargas', `Varga rules D2–D60 (${GEN.vargas.length})`], ['concepts', `Concepts (${REELS.length})`], ['rules', `Every rule (${GEN.rules.length})`], ['formulas', `Formulas (${GEN.forms.length})`], ['all', `All (${DECKS.all.length})`]], deck, (v) => { deck = v; localStorage.setItem('praveena.reels.deck', v); }), { id: 'rs-deck' }));
   $('#rs-order', wrap).replaceWith(Object.assign(segmented([['shuffle', 'Shuffled'], ['seq', 'By subject']], order, (v) => { order = v; localStorage.setItem('praveena.reels.order', v); }), { id: 'rs-order' }));
   $('#rs-mood', wrap).replaceWith(Object.assign(segmented(MOODS.map(([k, n]) => [k, n]), mood, (v) => { mood = v; localStorage.setItem('praveena.reels.mood', v); }), { id: 'rs-mood' }));
   $('#rs-subj', wrap).replaceWith(Object.assign(segmented([['', 'All'], ...Object.entries(SUBJ).map(([k, v]) => [k, v[0]])], filter, (v) => { filter = v; localStorage.setItem('praveena.reels.subj', v); }), { id: 'rs-subj' }));
@@ -378,9 +381,10 @@ App.register('reels', (root) => {
   $('#rb-play', wrap).onclick = () => { playing = !playing; syncPlay(); };
   feed.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); go(1); } if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); go(-1); } if (e.key === ' ') { e.preventDefault(); playing = !playing; syncPlay(); } });
   const timer = setInterval(() => {
-    if (!playing || cur < 0 || document.hidden) return; elapsed += 100;
-    const bar = $(`.reel[data-i="${cur}"] .rprog i`, feed); if (bar) bar.style.width = Math.min(100, elapsed / DUR * 100) + '%';
-    if (elapsed >= DUR) { if (cur < list.length - 1) go(1); else playing = false, syncPlay(); }
+    if (!playing || cur < 0 || document.hidden) return; elapsed += 100; const D = (list[cur] && list[cur].dur) || DUR;
+    const bar = $(`.reel[data-i="${cur}"] .rprog i`, feed); if (bar) bar.style.width = Math.min(100, elapsed / D * 100) + '%';
+    const vg = $(`.reel[data-i="${cur}"] .vgrid`, feed); if (vg) { const n = +vg.dataset.phases; const ph = String(Math.min(n - 1, Math.floor(elapsed / (D / n)))); if (vg.dataset.phase !== ph) vg.dataset.phase = ph; }
+    if (elapsed >= D) { if (cur < list.length - 1) go(1); else playing = false, syncPlay(); }
   }, 100);
 
   $('#rs-go', wrap).onclick = () => { $('#rs', wrap).hidden = true; $('#rbar', wrap).hidden = false; build(); feed.focus({ preventScroll: true }); loadMusic(); };

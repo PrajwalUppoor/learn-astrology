@@ -549,3 +549,11 @@ html{-webkit-tap-highlight-color:transparent}
 @keyframes rglow{50%{fill-opacity:.65}}
 @media (max-width:860px){.rpoints li{font-size:.94rem}.rseq > div{padding:6px 10px}.rseq span{font-size:.8rem}}
 .reel.active .a-pop.a-glow{animation:rpop .55s var(--d,0s) cubic-bezier(.2,.8,.2,1) forwards,rglow 1.8s calc(var(--d,0s) + .6s) ease-in-out infinite}
+
+/* varga reels: one example sign at a time */
+.vgrid{width:100%;max-width:330px}
+.vgrid .vph{display:none}
+.vgrid[data-phase="0"] .vph[data-p="0"],.vgrid[data-phase="1"] .vph[data-p="1"],.vgrid[data-phase="2"] .vph[data-p="2"],.vgrid[data-phase="3"] .vph[data-p="3"]{display:block;animation:reveal .35s}
+.vgrid svg{background:none!important;width:100%}
+
+.rvis:has(.vgrid){min-height:210px}

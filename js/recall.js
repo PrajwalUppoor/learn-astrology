@@ -102,7 +102,7 @@ function vargaDrill(b) {
     $('#vd-f', box).textContent = '';
     optionChips($('#vd-o', box), SIGNS.map((_, i) => i), ans, (ok) => { score(ok); const f = $('#vd-f', box); f.className = 'feedback ' + (ok ? 'ok' : 'no'); f.innerHTML = `${ok ? 'Right' : 'It is'} <b>${SIGNS[ans].n}</b>. ${VARGAS[v].how(l)}.`; }, (i) => SIGNS[i].n);
   };
-  $('#vd-mode', box).appendChild(segmented(['D9', 'D30', 'D10', 'D7', 'D3', 'D2', 'D12'].map((k) => [k, `${k} ${VARGAS[k].name}`]), v, (k) => { v = k; next(); }));
+  $('#vd-mode', box).appendChild(segmented(Object.keys(VARGAS).filter((k) => k !== 'D1').map((k) => [k, k]), v, (k) => { v = k; next(); }));
   $('#vd-n', box).onclick = next; next();
 }
 

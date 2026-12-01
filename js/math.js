@@ -12,6 +12,7 @@ const SECTIONS = [
   { id: 'nakshatra', title: 'Finding the nakshatra and pada', short: 'Nakshatra & pada', sub: 'Divide the absolute longitude by 13°20\'. The quotient counts completed nakshatras; the remainder gives the pada.', exam: ['Dec 24 Q7, Jun 23 Q3'], render: nakshatra },
   { id: 'panchanga', title: 'Panchanga calculator: tithi, yoga, karana', short: 'Panchanga', sub: 'Enter the Sun and Moon. Each answer shows the working the examiner expects.', exam: ['Jun 25 Q2, Jun 24 Q4, Dec 24 Q7, Dec 25 Q1'], render: panchangaCalc },
   { id: 'dasha', title: 'Vimshottari dasha: balance, mahadasha, antardasha', short: 'Vimshottari dasha', sub: '120-year cycle ruled by the lord of the Moon\'s nakshatra. The unrun part of that nakshatra gives the balance at birth.', exam: ['Asked in 7 papers'], render: dasha },
+  { id: 'vrules', title: 'Every varga rule on a South Indian chart', short: 'Varga rules D2–D60', sub: 'All 15 divisional charts from the notes. The dashed box is the sign being divided; each number shows where that part goes. Move the slider to follow one degree.', exam: ['Asked in every Paper II'], render: vrules },
   { id: 'vargas', title: 'Divisional charts (vargas)', short: 'Varga builder', sub: 'Pick a chart from a past paper or type your own. D9 and D30 are the most asked; D10, D7, D3 follow.', exam: ['Asked in every Paper II'], render: vargas },
   { id: 'hora', title: 'Dinamana, ratrimana and the horas of a day', short: 'Hora table', sub: 'The December 2023 Question 1, as a calculator.', exam: ['Dec 23 Q1, Dec 25 Q5a'], render: horaTable },
   { id: 'bhava', title: 'Bhava chart by Shripati Paddhati', short: 'Shripati bhavas', sub: 'Unequal houses: each quadrant between the four angles is split into thirds (bhava madhyas), with sandhis half-way between.', exam: ['Jun 24 Q3, Jun 23 Q4'], render: bhava },
@@ -201,6 +202,33 @@ function vargas(b) {
     <div><span class="k">Dashavarga (10)</span><p>Saptavarga + D10, D16, D60.</p></div>
     <div><span class="k">Shodashavarga (16)</span><p>Dashavarga + D4, D20, D24, D27, D40, D45.</p></div>
     <div><span class="k">Counts</span><p>36 drekkanas and 84 saptamshas in the zodiac (12 × 3, 12 × 7). D40: 40 parts of 0°45'.</p></div></div>`));
+}
+
+function vrules(b) {
+  const keys = Object.keys(VARGAS).filter((k) => k !== 'D1'); let v = 'D2', row = 0, deg = 7.5, playing = null;
+  const box = el(`<div class="lab"><div class="controls" id="vr-v"></div><div class="controls" id="vr-row"></div>
+    <div class="split"><div id="vr-svg" style="max-width:460px"></div><div><ol class="steps" id="vr-rules"></ol>
+    <div class="range-row"><span>Degree in the sign</span><input type="range" id="vr-d" min="0" max="29.99" step="0.01" value="7.5" aria-label="Degree within the sign"><output id="vr-do"></output></div>
+    <div class="readout" id="vr-read"></div><div class="controls"><button class="btn ghost" id="vr-play" type="button">Step through every part</button></div></div></div></div>`);
+  b.appendChild(box);
+  const dIn = $('#vr-d', box);
+  const rowsBar = () => { const rows = VEXAMPLE_ROWS(v); if (row >= rows.length) row = 0; const host = $('#vr-row', box); host.innerHTML = '<span class="small muted">Example sign:</span>'; host.appendChild(segmented(rows.map(([s, lab], i) => [String(i), lab]), String(row), (x) => { row = +x; draw(); })); };
+  function draw() {
+    const rows = VEXAMPLE_ROWS(v); const [s, lab] = rows[row]; const parts = vparts(v, s); deg = +dIn.value;
+    const pi = Math.max(0, parts.findIndex(([a, b2]) => deg >= a && deg < b2)); const l = s * 30 + deg; const t = VARGAS[v].f(l);
+    $('#vr-svg', box).innerHTML = vargaGridSVG(v, s, { label: lab, pick: pi });
+    $('#vr-rules', box).innerHTML = VSIMPLE[v].map((x) => `<li>${x}</li>`).join('');
+    $('#vr-do', box).textContent = dms(deg);
+    $('#vr-read', box).innerHTML = `<div><small>Position</small><b>${fmtLon(l)}</b></div><div><small>Part</small><b>${pi + 1} of ${parts.length} (${dms(parts[pi][0])}–${dms(parts[pi][1])})</b></div><div><small>Goes to</small><b>${SIGNS[t].n}</b></div><div style="grid-column:1/-1"><small>Rule applied</small>${VARGAS[v].how(l)}</div>`;
+  }
+  $('#vr-v', box).appendChild(segmented(keys.map((k) => [k, k]), v, (k) => { v = k; rowsBar(); draw(); }));
+  dIn.oninput = draw;
+  $('#vr-play', box).onclick = (e) => {
+    if (playing) { clearInterval(playing); playing = null; e.target.textContent = 'Step through every part'; return; }
+    e.target.textContent = 'Stop'; const parts = vparts(v, VEXAMPLE_ROWS(v)[row][0]); let i = 0;
+    playing = setInterval(() => { if (!document.body.contains(box)) { clearInterval(playing); return; } const [a, b2] = parts[i % parts.length]; dIn.value = (a + b2) / 2; draw(); i++; }, parts.length > 20 ? 260 : 700);
+  };
+  rowsBar(); draw();
 }
 
 function horaTable(b) {

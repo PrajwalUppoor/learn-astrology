@@ -119,6 +119,78 @@ const VARGAS = {
   D60: { name: 'Shashtiamsha', use: 'Past karma, overall', f: (l) => (signOf(l) + Math.floor(degIn(l) * 2)) % 12, how: (l) => `Part ${Math.floor(degIn(l) * 2) + 1} of 60 (0°30') → count from the same sign` },
 };
 
+
+/* ---------------- varga rules as written in the ICAS notes ---------------- */
+Object.assign(VARGAS, {
+  D20: { name: 'Vimshamsha', use: 'Spiritual and religious life', f: (l) => { const s = signOf(l); return ([0, 8, 4][s % 3] + Math.floor(degIn(l) / 1.5)) % 12; }, how: (l) => { const s = signOf(l); return `Part ${Math.floor(degIn(l) / 1.5) + 1} of 20 (1°30′) — ${modOf(s).toLowerCase()} sign counts from ${['Aries', 'Sagittarius', 'Leo'][s % 3]}`; } },
+  D24: { name: 'Chaturvimshamsha', use: 'Education and learning', f: (l) => { const s = signOf(l); return ((isOdd(s) ? 4 : 3) + Math.floor(degIn(l) / 1.25)) % 12; }, how: (l) => { const s = signOf(l); return `Part ${Math.floor(degIn(l) / 1.25) + 1} of 24 (1°15′) — ${isOdd(s) ? 'odd sign counts from Leo' : 'even sign counts from Cancer'}`; } },
+  D27: { name: 'Saptavimshamsha', use: 'General strength and weakness', f: (l) => { const s = signOf(l); return ([0, 3, 6, 9][s % 4] + Math.floor(degIn(l) / (30 / 27))) % 12; }, how: (l) => { const s = signOf(l); return `Part ${Math.floor(degIn(l) / (30 / 27)) + 1} of 27 (1°06′40″) — ${['fire', 'earth', 'air', 'water'][s % 4]} sign counts from ${['Aries', 'Cancer', 'Libra', 'Capricorn'][s % 4]}`; } },
+  D45: { name: 'Akshavedamsha', use: 'Character and conduct', f: (l) => { const s = signOf(l); return ([0, 4, 8][s % 3] + Math.floor(degIn(l) / (2 / 3))) % 12; }, how: (l) => { const s = signOf(l); return `Part ${Math.floor(degIn(l) / (2 / 3)) + 1} of 45 (0°40′) — ${modOf(s).toLowerCase()} sign counts from ${['Aries', 'Leo', 'Sagittarius'][s % 3]}`; } },
+});
+VARGAS.D4.use = 'Property and financial stability';
+VARGAS.D40.use = 'Auspiciousness';
+VARGAS.D60.how = (l) => `Part = degrees × 2 + 1 = ${Math.floor(degIn(l) * 2) + 1} → count that many signs from the same sign`;
+/* keep the natural order D1 … D60 */
+const VORDER = ['D1', 'D2', 'D3', 'D4', 'D7', 'D9', 'D10', 'D12', 'D16', 'D20', 'D24', 'D27', 'D30', 'D40', 'D45', 'D60'];
+{ const tmp = {}; VORDER.forEach((k) => { tmp[k] = VARGAS[k]; }); Object.keys(VARGAS).forEach((k) => delete VARGAS[k]); Object.assign(VARGAS, tmp); }
+
+/* simple wording, from the notes */
+const VSIMPLE = {
+  D2: ['Split each sign into 2 halves of 15°.', 'Odd sign: 1st half goes to the Sun (Leo), 2nd half to the Moon (Cancer).', 'Even sign: 1st half goes to the Moon (Cancer), 2nd half to the Sun (Leo).', 'Used for wealth.'],
+  D3: ['Split each sign into 3 parts of 10°.', '1st part: same sign.', '2nd part: 5th sign from it.', '3rd part: 9th sign from it.', 'Used for siblings.'],
+  D4: ['Split each sign into 4 parts of 7°30′.', '1st part: same sign.', '2nd part: 4th sign.', '3rd part: 7th sign.', '4th part: 10th sign.', 'Used for property and financial stability.'],
+  D7: ['Split each sign into 7 parts of 4°17′.', 'Odd sign: count the parts from the same sign.', 'Even sign: count from the 7th sign.', 'Used for children.'],
+  D9: ['Split each sign into 9 parts of 3°20′ (one nakshatra pada each).', 'Movable sign: count from the same sign.', 'Fixed sign: count from the 9th sign.', 'Dual sign: count from the 5th sign.', 'Notes shortcut: M 1, F 9, D 5.', 'Used for marriage and the strength of planets.'],
+  D10: ['Split each sign into 10 parts of 3°.', 'Odd sign: count from the same sign.', 'Even sign: count from the 9th sign.', 'Used for career and honours.'],
+  D12: ['Split each sign into 12 parts of 2°30′.', 'Every sign: count from the same sign.', 'Used for parents.'],
+  D16: ['Split each sign into 16 parts of 1°52′30″.', 'Movable sign: count from Aries.', 'Fixed sign: count from Leo.', 'Dual sign: count from Sagittarius.', 'Used for vehicles and happiness.'],
+  D20: ['Split each sign into 20 parts of 1°30′.', 'Movable sign: count from Aries.', 'Fixed sign: count from Sagittarius.', 'Dual sign: count from Leo.', 'Used for spiritual and religious life.'],
+  D24: ['Split each sign into 24 parts of 1°15′.', 'Odd sign: count from Leo.', 'Even sign: count from Cancer.', 'Used for education.'],
+  D27: ['Split each sign into 27 parts of 1°06′40″.', 'Fire sign: count from Aries.', 'Earth sign: count from Cancer.', 'Air sign: count from Libra.', 'Water sign: count from Capricorn.', 'Used for general strength and weakness.'],
+  D30: ['Unequal parts, owned by five planets.', 'Odd sign: Mars 0–5° (Aries), Saturn 5–10° (Aquarius), Jupiter 10–18° (Sagittarius), Mercury 18–25° (Gemini), Venus 25–30° (Libra).', 'Even sign: Venus 0–5° (Taurus), Mercury 5–12° (Virgo), Jupiter 12–20° (Pisces), Saturn 20–25° (Capricorn), Mars 25–30° (Scorpio).', 'Used for misfortunes (arishta).'],
+  D40: ['Split each sign into 40 parts of 0°45′.', 'Odd sign: count from Aries.', 'Even sign: count from Libra.', 'Used for auspiciousness.'],
+  D45: ['Split each sign into 45 parts of 0°40′.', 'Movable sign: count from Aries.', 'Fixed sign: count from Leo.', 'Dual sign: count from Sagittarius.', 'Used for character and conduct.'],
+  D60: ['Split each sign into 60 parts of 0°30′.', 'Part number = degrees × 2 + 1.', 'Count that many signs from the same sign.', 'Used for all aspects of life.'],
+};
+const VEXAMPLE_ROWS = (v) => {
+  if (['D9', 'D16', 'D20', 'D45'].includes(v)) return [[0, 'Aries — movable'], [1, 'Taurus — fixed'], [2, 'Gemini — dual']];
+  if (v === 'D27') return [[0, 'Aries — fire'], [1, 'Taurus — earth'], [2, 'Gemini — air'], [3, 'Cancer — water']];
+  if (['D3', 'D4', 'D12', 'D60'].includes(v)) return [[0, 'Aries'], [5, 'Virgo']];
+  return [[0, 'Aries — odd'], [1, 'Taurus — even']];
+};
+/* the degree ranges of each part of sign s */
+function vparts(v, s) {
+  if (v === 'D30') { const r = isOdd(s) ? [0, 5, 10, 18, 25, 30] : [0, 5, 12, 20, 25, 30]; return r.slice(0, 5).map((a, i) => [a, r[i + 1]]); }
+  const N = +v.slice(1); return Array.from({ length: N }, (_, i) => [i * 30 / N, (i + 1) * 30 / N]);
+}
+/* South Indian chart showing where every part of sign s goes; opts.pick = highlighted part index */
+function vargaGridSVG(v, s, opts = {}) {
+  const parts = vparts(v, s); const N = parts.length; const map = {};
+  parts.forEach(([a, b], i) => { const t = VARGAS[v].f(s * 30 + (a + b) / 2); (map[t] = map[t] || []).push(i + 1); });
+  const pickT = opts.pick !== undefined ? VARGAS[v].f(s * 30 + (parts[opts.pick][0] + parts[opts.pick][1]) / 2) : null;
+  const anim = opts.anim ? (d) => ` class="a-pop" style="--d:${d}s"` : () => '';
+  let g = '';
+  for (let sg = 0; sg < 12; sg++) {
+    const [x, y] = SOUTH_POS[sg]; const X = x * 100, Y = y * 100; const lst = map[sg]; const src = sg === s;
+    g += `<rect x="${X}" y="${Y}" width="100" height="100" fill="rgba(18,25,56,.6)" stroke="rgba(233,180,76,.45)"/>`;
+    if (lst) { const d0 = 0.25 + Math.min(lst[0] - 1, 14) * 0.12; g += `<rect x="${X + 2}" y="${Y + 2}" width="96" height="96" rx="4" fill="${PL[SIGN_LORD[sg]].col}" fill-opacity="${pickT === null ? .3 : sg === pickT ? .75 : .12}"${anim(d0)}/>`;
+      const txt = lst.length <= 3 ? lst.join(', ') : `${lst.slice(0, 2).join(', ')} …`; g += `<text x="${X + 50}" y="${Y + 58}" text-anchor="middle" font-size="${txt.length > 8 ? 15 : 20}" font-weight="700" fill="#fff" font-family="Hanken Grotesk"${anim(d0 + .1)}>${txt}</text>`;
+      if (lst.length > 3) g += `<text x="${X + 50}" y="${Y + 80}" text-anchor="middle" font-size="12" fill="#dfe3f5" font-family="Hanken Grotesk"${anim(d0 + .1)}>${lst.length} parts</text>`; }
+    if (src) g += `<rect x="${X + 3}" y="${Y + 3}" width="94" height="94" fill="none" stroke="#e9b44c" stroke-width="4" stroke-dasharray="8 5"/>`;
+    g += `<text x="${X + 7}" y="${Y + 17}" font-size="13" fill="${src ? '#e9b44c' : '#b9bdd8'}" font-family="Hanken Grotesk" font-weight="${src ? 700 : 400}">${SIGNS[sg].n.slice(0, 3)}</text>`;
+  }
+  /* centre: the source sign cut into its parts */
+  g += `<rect x="100" y="100" width="200" height="200" fill="rgba(11,15,36,.6)" stroke="rgba(233,180,76,.45)"/>`;
+  g += `<text x="200" y="132" text-anchor="middle" font-size="19" fill="#e9b44c" font-family="Tiro Devanagari Sanskrit">${v} ${VARGAS[v].name}</text><text x="200" y="154" text-anchor="middle" font-size="13" fill="#ece5d2" font-family="Hanken Grotesk">${opts.label || SIGNS[s].n} split into ${N}</text>`;
+  const bx = 112, bw = 176; parts.forEach(([a, b], i) => { const t = VARGAS[v].f(s * 30 + (a + b) / 2); const x1 = bx + a / 30 * bw, w = (b - a) / 30 * bw; const on = opts.pick === i;
+    g += `<rect x="${x1}" y="172" width="${Math.max(0.6, w - (N > 30 ? 0.3 : 1))}" height="${on ? 40 : 32}" rx="${N > 20 ? 0 : 2}" fill="${PL[SIGN_LORD[t]].col}" fill-opacity="${opts.pick === undefined || on ? .9 : .35}"${anim(0.15 + Math.min(i, 14) * 0.08)}/>`;
+    if (N <= 12) g += `<text x="${x1 + w / 2}" y="193" text-anchor="middle" font-size="${N > 9 ? 9.5 : 12}" font-weight="700" fill="#121938" font-family="Hanken Grotesk"${anim(0.2 + i * 0.08)}>${i + 1}</text>`; });
+  g += `<text x="${bx}" y="228" font-size="11" fill="#a9a9c4" font-family="Hanken Grotesk">0°</text><text x="${bx + bw}" y="228" text-anchor="end" font-size="11" fill="#a9a9c4" font-family="Hanken Grotesk">30°</text>`;
+  g += `<text x="200" y="252" text-anchor="middle" font-size="12" fill="#cfd3ea" font-family="Hanken Grotesk">${v === 'D30' ? 'parts of 5, 5, 8, 7, 5°' : `each part ${dms(30 / N, N > 12).replace(/'00"$/, "'").replace(/°00'$/, '°')}`}</text>`;
+  g += `<text x="200" y="274" text-anchor="middle" font-size="11" fill="#a9a9c4" font-family="Hanken Grotesk">numbers in boxes = part numbers</text>`;
+  return `<svg viewBox="0 0 400 400" role="img" aria-label="${v} rule on a South Indian chart">${g}</svg>`;
+}
+
 /* ---------------- exam charts (from past papers) ---------------- */
 const P = (sign, d, m) => sign * 30 + d + m / 60;
 const SG = Object.fromEntries(SIGNS.map((s, i) => [s.n, i]));

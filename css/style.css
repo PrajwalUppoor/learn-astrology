@@ -557,3 +557,10 @@ html{-webkit-tap-highlight-color:transparent}
 .vgrid svg{background:none!important;width:100%}
 
 .rvis:has(.vgrid){min-height:210px}
+
+/* formula sheet: each rule on its own line */
+ul.fbox{list-style:none;display:flex;flex-direction:column;gap:4px}
+ul.fbox li{padding-left:14px;position:relative}
+ul.fbox li::before{content:"";position:absolute;left:0;top:.7em;width:6px;height:6px;border-radius:50%;background:var(--turmeric)}
+.fex ul{margin:4px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:2px}
+@media print{ul.fbox li::before{background:#999}}

@@ -56,11 +56,13 @@ const FORMULAS = [
   { g: 'pred', t: 'Moon and Sun yogas', f: 'From Moon (no Sun): 2nd Sunapha · 12th Anapha · both Durudhara · neither Kemadruma · from Sun (no Moon, Rahu, Ketu): 2nd Vesi · 12th Vosi (benefic, per notes) · both Ubhayachari', ex: 'Jupiter in a kendra from the Moon → Gajakesari.', tag: 'Dec 23 Q8' },
 ];
 window.FORMULAS = FORMULAS;
+/* one line per rule, so formulas never run together */
+const flines = (txt, re) => txt.split(re).map((x) => x.trim()).filter(Boolean).map((x) => `<li>${x.charAt(0).toUpperCase() + x.slice(1)}</li>`).join('');
 (() => {
   const GROUPS = [['time', 'Time, place and horas', 'Ghatis, arc to time, LMT, sidereal time, horas and Gulika.'], ['panchanga', 'Panchanga', 'Tithi, karana, yoga, nakshatra and their angle ranges.'], ['dasha', 'Vimshottari dasha', 'Order, balance, antardasha and pratyantardasha.'], ['varga', 'Divisional charts', 'The placement rule for every varga in the syllabus.'], ['bhava', 'Houses', 'Shripati cusps, bhavat bhavam and the Sun by time of day.'], ['astro', 'Astronomy', 'Ayanamsha, upagrahas, phases, eclipses, combustion and constants.'], ['pred', 'Predictive rules', 'Aspects, relationships, functional lords, house groups and yogas.']];
   const SECTIONS = GROUPS.map(([id, title, sub]) => ({ id, title, sub, short: title, render: (b) => {
     const list = FORMULAS.filter((f) => f.g === id);
-    b.appendChild(el(`<div class="fgrid">${list.map((f) => `<article class="fcard" data-search="${(f.t + ' ' + f.f + ' ' + f.ex).toLowerCase().replace(/"/g, '')}"><header><h3>${f.t}</h3><span class="pill gold">${f.tag}</span></header><p class="fbox">${f.f}</p><p class="fex"><b>Example</b> ${f.ex}</p></article>`).join('')}</div>`));
+    b.appendChild(el(`<div class="fgrid">${list.map((f) => `<article class="fcard" data-search="${(f.t + ' ' + f.f + ' ' + f.ex).toLowerCase().replace(/"/g, '')}"><header><h3>${f.t}</h3><span class="pill gold">${f.tag}</span></header><ul class="fbox">${flines(f.f, /\s*(?:·|<br>|(?:&nbsp;\s*)+)\s*/)}</ul><div class="fex"><b>Example</b><ul>${flines(f.ex, /\s*(?:;|(?:&nbsp;\s*)+)\s*/)}</ul></div></article>`).join('')}</div>`));
   } }));
   App.sectionCounts = App.sectionCounts || {}; App.sectionCounts.formulas = SECTIONS.length;
   App.register('formulas', (root) => {

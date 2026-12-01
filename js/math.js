@@ -270,7 +270,7 @@ function reasoning(b) {
   const upd = () => {
     const t = +$('#rs-t', box).value, sr = parseClock($('#rs-sr', box).value); const h = ((t - sr) / 60 + 24) % 24; const house = 12 - Math.floor(h / 2);
     $('#rs-o', box).textContent = clock(t).slice(0, 5);
-    $('#rs-chart', box).innerHTML = northSVG(0, { [(house - 1) % 12]: [{ t: '☉ Su', col: '#f2b84b' }] }, { highlightHouse: [house] });
+    $('#rs-chart', box).innerHTML = chartSVG(0, { [(house - 1) % 12]: [{ t: '☉ Su', col: '#f2b84b' }] }, { highlightHouse: [house] });
     $('#rs-d', box).innerHTML = `<h3>House ${house}</h3><p>Born ${h.toFixed(1)} hours after sunrise, so the Sun has moved about ${Math.floor(h / 2)} house${Math.floor(h / 2) === 1 ? '' : 's'} back from the ascendant.</p><p class="small muted">${house === 1 ? 'Just before sunrise the Sun is below the eastern horizon, inside the 1st house (June 2026 Q1a: birth 6 am, sunrise 7 am → Sun in the 1st house).' : house >= 7 ? 'Daytime birth: the Sun is above the horizon, in houses 7 to 12.' : 'Night birth: the Sun is below the horizon, in houses 1 to 6.'}</p>`;
   };
   $$('input', box).forEach((x) => x.addEventListener('input', upd)); upd();

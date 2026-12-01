@@ -248,9 +248,11 @@ function chartSVG(lagSign, bySign, opts = {}) {
 function southSVG(lagSign, bySign, opts = {}) {
   const W = 400, c = W / 4; let g = '';
   for (let s = 0; s < 12; s++) {
-    const [x, y] = SOUTH_POS[s]; const X = x * c, Y = y * c; const hi = opts.highlight && opts.highlight.includes(s);
-    g += `<g class="${opts.clickable ? 'hot' : ''}" data-sign="${s}"><rect class="hl" x="${X}" y="${Y}" width="${c}" height="${c}" fill="${hi ? 'rgba(233,180,76,.22)' : 'rgba(18,25,56,.55)'}" stroke="rgba(233,180,76,.45)" stroke-width="1"/>`;
-    g += `<text x="${X + 6}" y="${Y + 15}" font-size="10" fill="#a9a9c4" class="svg-label">${SIGNS[s].n.slice(0, 3)}</text>`;
+    const [x, y] = SOUTH_POS[s]; const X = x * c, Y = y * c; const house = ((s - lagSign + 12) % 12) + 1;
+    const hi = (opts.highlight && opts.highlight.includes(s)) || (opts.highlightHouse && opts.highlightHouse.includes(house));
+    g += `<g class="${opts.clickable ? 'hot' : ''}" data-sign="${s}" data-house="${house}"><rect class="hl" x="${X}" y="${Y}" width="${c}" height="${c}" fill="${hi ? 'rgba(233,180,76,.22)' : 'rgba(18,25,56,.55)'}" stroke="rgba(233,180,76,.45)" stroke-width="1"/>`;
+    g += `<text x="${X + (s === lagSign ? 26 : 6)}" y="${Y + 15}" font-size="10" fill="#a9a9c4" class="svg-label">${SIGNS[s].n.slice(0, 3)}</text>`;
+    if (opts.houseNums !== false) g += `<text x="${X + 6}" y="${Y + c - 7}" font-size="10" fill="${hi ? '#e9b44c' : '#7d84a8'}" class="svg-label">H${house}</text>`;
     if (s === lagSign) g += `<line x1="${X}" y1="${Y + 22}" x2="${X + 22}" y2="${Y}" stroke="#e9b44c" stroke-width="2"/><text x="${X + c - 6}" y="${Y + c - 7}" font-size="10" text-anchor="end" fill="#e9b44c" class="svg-label">Asc</text>`;
     const items = bySign[s] || [];
     items.forEach((t, i) => {
@@ -270,6 +272,10 @@ const NORTH_HOUSES = [
   [[0, 200], [100, 300], [0, 400]], [[0, 400], [100, 300], [200, 400]], [[200, 400], [100, 300], [200, 200], [300, 300]], [[200, 400], [300, 300], [400, 400]],
   [[400, 400], [300, 300], [400, 200]], [[400, 200], [300, 300], [200, 200], [300, 100]], [[400, 200], [300, 100], [400, 0]], [[400, 0], [300, 100], [200, 0]],
 ];
+function houseCenter(lagSign, h, style) {
+  if ((style || App.chartStyle) === 'north') { const p = NORTH_HOUSES[h - 1]; return [p.reduce((a, q) => a + q[0], 0) / p.length, p.reduce((a, q) => a + q[1], 0) / p.length]; }
+  const [x, y] = SOUTH_POS[(lagSign + h - 1) % 12]; return [x * 100 + 50, y * 100 + 50];
+}
 function northSVG(lagSign, bySign, opts = {}) {
   let g = `<rect x="0" y="0" width="400" height="400" fill="rgba(18,25,56,.55)" stroke="rgba(233,180,76,.5)"/>`;
   NORTH_HOUSES.forEach((poly, h) => {

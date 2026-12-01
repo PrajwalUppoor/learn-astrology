@@ -147,14 +147,14 @@ function aspectDrill(b) {
   b.appendChild(box);
   const score = scorer($('#ad-s', box), 'aspect'); let p, h, chosen, done;
   const draw = () => {
-    $('#ad-ch', box).innerHTML = northSVG(0, { [h - 1]: [{ t: PL[p].a, col: PL[p].col }] }, { clickable: true, highlightHouse: [...chosen] });
+    $('#ad-ch', box).innerHTML = chartSVG(0, { [h - 1]: [{ t: PL[p].a, col: PL[p].col }] }, { clickable: true, highlightHouse: [...chosen] });
     $$('#ad-ch .hot', box).forEach((g) => g.onclick = () => { if (done) return; const x = +g.dataset.house; if (x === h) return; chosen.has(x) ? chosen.delete(x) : chosen.add(x); draw(); });
   };
   const next = () => { p = pick(['Sun', 'Moon', 'Mars', 'Jupiter', 'Saturn', 'Venus', 'Rahu']); h = rnd(12) + 1; chosen = new Set(); done = false; $('#ad-f', box).textContent = ''; $('#ad-p', box).innerHTML = `<span style="color:${PL[p].col}">${PL[p].sym}</span> ${p} sits in the <b>${ord(h)} house</b>. Tap every house it aspects.`; draw(); };
   $('#ad-c', box).onclick = () => {
     if (done) return; done = true; const ans = ASPECTS[p].map((n) => ((h + n - 2) % 12) + 1); const ok = ans.length === chosen.size && ans.every((x) => chosen.has(x)); score(ok);
     const f = $('#ad-f', box); f.className = 'feedback ' + (ok ? 'ok' : 'no'); f.innerHTML = `${ok ? 'Right' : 'Answer'}: houses <b>${ans.join(', ')}</b> — ${ASPECTS[p].map(ord).join(', ')} aspect${ASPECTS[p].length > 1 ? 's' : ''} of ${p}.`;
-    $('#ad-ch', box).innerHTML = northSVG(0, { [h - 1]: [{ t: PL[p].a, col: PL[p].col }] }, { highlightHouse: ans });
+    $('#ad-ch', box).innerHTML = chartSVG(0, { [h - 1]: [{ t: PL[p].a, col: PL[p].col }] }, { highlightHouse: ans });
   };
   $('#ad-n', box).onclick = next; next();
 }

@@ -4,13 +4,32 @@ const MUSIC_API = 'https://jiosaavn-api-f7gj.onrender.com';
 const MOODS = [['flute', 'Bansuri flute', 'bansuri flute instrumental'], ['sitar', 'Sitar', 'sitar instrumental raga'], ['veena', 'Veena', 'veena instrumental'], ['lofi', 'Lo-fi study', 'lofi study instrumental'], ['chant', 'Om chants', 'om chanting meditation'], ['none', 'No music', '']];
 const SUBJ = { general: ['General', '#e9b44c', 'ज्योतिष'], astronomy: ['Astronomy', '#8fb2ee', 'खगोल'], math: ['Mathematical', '#7fcf9f', 'गणित'], predictive: ['Predictive', '#b79cf0', 'फलित'] };
 
+
+/* animated South Indian chart: marks = { house: { c, t, d, glow } } counted from lagna sign `lag` (default Aries) */
+function southGrid(marks, lag = 0, centre = '') {
+  let s = '';
+  for (let sg = 0; sg < 12; sg++) {
+    const [x, y] = SOUTH_POS[sg]; const X = 10 + x * 70, Y = 10 + y * 70; const h = ((sg - lag + 12) % 12) + 1; const m = marks[h];
+    s += `<rect x="${X}" y="${Y}" width="70" height="70" fill="rgba(18,25,56,.55)" stroke="rgba(233,180,76,.45)"/>`;
+    if (m) s += `<rect x="${X + 1}" y="${Y + 1}" width="68" height="68" fill="${m.c}" fill-opacity=".34" class="a-pop${m.glow ? ' a-glow' : ''}" style="--d:${m.d || 0}s"/>`;
+    s += `<text x="${X + (sg === lag ? 21 : 5)}" y="${Y + 13}" font-size="9.5" fill="#a9a9c4" font-family="Hanken Grotesk">${SIGNS[sg].n.slice(0, 3)}</text><text x="${X + 65}" y="${Y + 13}" text-anchor="end" font-size="9.5" fill="${m ? '#fff' : '#7d84a8'}" font-family="Hanken Grotesk">H${h}</text>`;
+    if (sg === lag) s += `<line x1="${X}" y1="${Y + 18}" x2="${X + 18}" y2="${Y}" stroke="#e9b44c" stroke-width="2"/>`;
+    if (m && m.t) s += `<text x="${X + 35}" y="${Y + 46}" text-anchor="middle" font-size="${m.fs || 12}" font-weight="700" fill="#fff" font-family="Hanken Grotesk" class="a-pop" style="--d:${(m.d || 0) + .15}s">${m.t}</text>`;
+  }
+  s += `<rect x="80" y="80" width="140" height="140" fill="rgba(11,15,36,.5)" stroke="rgba(233,180,76,.45)"/><text x="150" y="146" text-anchor="middle" font-size="12" fill="#e9b44c" font-family="Hanken Grotesk">${SIGNS[lag].n} lagna</text><text x="150" y="164" text-anchor="middle" font-size="10" fill="#a9a9c4" font-family="Hanken Grotesk">${centre || 'H = house number'}</text>`;
+  return s;
+}
 /* ---------- visual builders (300×300 SVG, CSS-animated when the reel is active) ---------- */
 const C = 150;
+/* split text into one point per line: newlines, sentence ends, semicolons, middle dots */
+const AB2 = ['Ar', 'Ta', 'Ge', 'Cn', 'Le', 'Vi', 'Li', 'Sc', 'Sg', 'Cp', 'Aq', 'Pi'];
+const pts = (t) => String(t).split(/\n|(?<=[.!?])\s+(?=[A-Z0-9("])|;\s+|\s·\s/).map((x) => x.trim()).filter(Boolean).map((x) => x[0].toUpperCase() + x.slice(1));
+const points = (t, d0 = 0.6) => { const a = pts(t); return a.length > 1 ? `<ul class="rpoints">${a.map((x, i) => `<li class="a-pop" style="--d:${d0 + i * 0.28}s">${x}</li>`).join('')}</ul>` : `<p class="rline">${t}</p>`; };
 const pol = (deg, r) => [C + r * Math.cos(deg * Math.PI / 180), C - r * Math.sin(deg * Math.PI / 180)];
 const svg = (inner) => `<svg viewBox="0 0 300 300" class="rviz" aria-hidden="true">${inner}</svg>`;
 const V = {
   seq: (items, col) => `<div class="rseq">${items.map(([a, b], i) => `<div class="a-pop" style="--d:${0.25 + i * 0.32}s"><b style="--c:${col}">${a}</b>${b ? `<span>${b}</span>` : ''}</div>`).join('')}</div>`,
-  formula: (f, ex, auto) => `<div class="rformula${(auto || f.length > 110) ? ' long' : ''}"><p class="a-pop" style="--d:.3s">${f}</p>${ex ? `<p class="rex a-pop" style="--d:1.4s">${ex}</p>` : ''}</div>`,
+  formula: (f, ex, auto) => { const lines = String(f).split(/<br>|\s·\s/).map((x) => x.trim()).filter(Boolean); return `<div class="rformula${(auto || f.length > 110) ? ' long' : ''}">${lines.map((l, i) => `<p class="a-pop" style="--d:${0.3 + i * 0.45}s">${l}</p>`).join('')}${ex ? `<p class="rex a-pop" style="--d:${0.5 + lines.length * 0.45}s">${ex}</p>` : ''}</div>`; },
   wheel: (hi) => svg(`<circle cx="150" cy="150" r="128" fill="none" stroke="rgba(236,229,210,.25)" stroke-width="30"/>` +
     SIGNS.map((s, i) => { const [x, y] = pol(180 - i * 30 - 15, 128); const [lx, ly] = pol(180 - i * 30, 143); const [lx2, ly2] = pol(180 - i * 30, 113); return `<line x1="${lx}" y1="${ly}" x2="${lx2}" y2="${ly2}" stroke="#0d1129" stroke-width="2"/><text x="${x}" y="${y + 5}" text-anchor="middle" font-size="14" fill="#f3dca0" font-family="Tiro Devanagari Sanskrit">${s.d}</text>`; }).join('') +
     hi.map(([s, lab, col], k) => { const [x, y] = pol(180 - s * 30 - 15, 80); return `<g class="a-pop" style="--d:${0.3 + k * 0.35}s"><line x1="150" y1="150" x2="${x}" y2="${y}" stroke="${col}" stroke-opacity=".35"/><circle cx="${x}" cy="${y}" r="17" fill="${col}"/><text x="${x}" y="${y + 5}" text-anchor="middle" font-size="12" font-weight="700" fill="#121938" font-family="Hanken Grotesk">${lab}</text></g>`; }).join('')),
@@ -41,10 +60,9 @@ const V = {
   bands: () => { const odd = [[5, 'Ma', 'Ar'], [5, 'Sa', 'Aq'], [8, 'Ju', 'Sg'], [7, 'Me', 'Ge'], [5, 'Ve', 'Li']], even = [[5, 'Ve', 'Ta'], [7, 'Me', 'Vi'], [8, 'Ju', 'Pi'], [5, 'Sa', 'Cp'], [5, 'Ma', 'Sc']];
     const row = (arr, y, lab, d0) => { let x = 30; return `<text x="30" y="${y - 10}" font-size="12" fill="#a9a9c4" font-family="Hanken Grotesk">${lab}</text>` + arr.map(([w, p, s], i) => { const W = w * 8; const pl = { Ma: 'Mars', Sa: 'Saturn', Ju: 'Jupiter', Me: 'Mercury', Ve: 'Venus' }[p]; const g = `<g class="a-pop" style="--d:${d0 + i * 0.25}s"><rect x="${x}" y="${y}" width="${W - 2}" height="40" rx="6" fill="${PL[pl].col}" fill-opacity=".85"/><text x="${x + W / 2}" y="${y + 18}" text-anchor="middle" font-size="12" font-weight="700" fill="#121938" font-family="Hanken Grotesk">${p}</text><text x="${x + W / 2}" y="${y + 33}" text-anchor="middle" font-size="10" fill="#121938" font-family="Hanken Grotesk">${s} ${w}°</text></g>`; x += W; return g; }).join(''); };
     return svg(row(odd, 80, 'Odd signs: 5 · 5 · 8 · 7 · 5', 0.3) + row(even, 180, 'Even signs: 5 · 7 · 8 · 5 · 5 (reversed)', 1.6)); },
-  aspect: () => { const ctr = (h) => { const p = NORTH_HOUSES[h - 1]; return [p.reduce((a, q) => a + q[0], 0) / p.length * .7 + 10, p.reduce((a, q) => a + q[1], 0) / p.length * .7 + 10]; };
-    let s = NORTH_HOUSES.map((p) => `<polygon points="${p.map(([x, y]) => `${x * .7 + 10},${y * .7 + 10}`).join(' ')}" fill="none" stroke="rgba(233,180,76,.45)"/>`).join('');
-    const [x0, y0] = ctr(1); s += `<text x="${x0}" y="${y0 + 5}" text-anchor="middle" font-size="14" font-weight="700" fill="#9db1ff" font-family="Hanken Grotesk">Sa</text>`;
-    [3, 7, 10].forEach((n, i) => { const [x1, y1] = ctr(n); s += `<line x1="${x0}" y1="${y0}" x2="${x0 + (x1 - x0) * .85}" y2="${y0 + (y1 - y0) * .85}" stroke="#9db1ff" stroke-width="2.5" class="a-draw" style="--d:${0.3 + i * 0.5}s;--len:260"/><circle cx="${x1}" cy="${y1}" r="15" fill="none" stroke="#9db1ff" class="a-pop" style="--d:${0.6 + i * 0.5}s"/><text x="${x1}" y="${y1 + 4}" text-anchor="middle" font-size="11" fill="#cfe0ff" class="a-pop" style="--d:${0.6 + i * 0.5}s" font-family="Hanken Grotesk">${n}</text>`; });
+  aspect: () => { const cell = (h) => { const [x, y] = SOUTH_POS[(h - 1) % 12]; return [10 + x * 70 + 35, 10 + y * 70 + 35]; };
+    let s = southGrid({ 1: { c: '#9db1ff', t: 'Sa', d: 0.1 }, 3: { c: '#9db1ff', t: '3rd', d: 0.6 }, 7: { c: '#9db1ff', t: '7th', d: 1.1 }, 10: { c: '#9db1ff', t: '10th', d: 1.6 } }, 0, 'Saturn in the 1st');
+    const [x0, y0] = cell(1); [3, 7, 10].forEach((n, i) => { const [x1, y1] = cell(n); s += `<line x1="${x0}" y1="${y0}" x2="${x0 + (x1 - x0) * .78}" y2="${y0 + (y1 - y0) * .78}" stroke="#9db1ff" stroke-width="2.5" class="a-draw" style="--d:${0.4 + i * 0.5}s;--len:260"/>`; });
     return svg(s); },
 };
 
@@ -134,61 +152,150 @@ const REELS = [
 ];
 
 /* ---------- rule reels generated from the notes-based data tables ---------- */
-V.chart = (lag, by, hl) => `<div class="rchart">${northSVG(lag, by, { highlightHouse: hl })}</div>`;
+V.chart = (lag, by, hl) => `<div class="rchart">${southSVG(lag, by, { highlightHouse: hl })}</div>`;
+V.north = (marks, lag, centre) => svg(southGrid(marks, lag === undefined ? 0 : lag, centre));
+/* 27-nakshatra ring with highlighted segments: segs = [[index, colour], …] */
+V.nak = (segs, c1, c2) => { let s = '';
+  for (let i = 0; i < 27; i++) { const a0 = 90 - i * NAKSPAN, a1 = a0 - NAKSPAN; const [x1, y1] = pol(a0, 128), [x2, y2] = pol(a1, 128), [x3, y3] = pol(a1, 98), [x4, y4] = pol(a0, 98); const k = segs.findIndex(([j]) => j === i);
+    s += `<path d="M${x1} ${y1} A128 128 0 0 1 ${x2} ${y2} L${x3} ${y3} A98 98 0 0 0 ${x4} ${y4}Z" fill="${k >= 0 ? segs[k][1] : 'rgba(255,255,255,.06)'}" stroke="#0d1129" stroke-width="1.5"${k >= 0 ? ` class="a-pop" style="--d:${0.3 + k * 0.35}s"` : ''}/>`;
+    if (k >= 0) { const [tx, ty] = pol(a0 - NAKSPAN / 2, 141); s += `<text x="${tx}" y="${ty + 3}" text-anchor="middle" font-size="9" fill="${segs[k][1]}" font-family="Hanken Grotesk" class="a-pop" style="--d:${0.45 + k * 0.35}s">${NAK[i].n.split(' ').map((w) => w.slice(0, 5)).join(' ')}</text>`; } }
+  for (let i = 0; i < 12; i++) { const [x1, y1] = pol(90 - i * 30, 98), [x2, y2] = pol(90 - i * 30, 86); s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(233,180,76,.6)"/>`; const [tx, ty] = pol(90 - i * 30 - 15, 78); s += `<text x="${tx}" y="${ty + 4}" text-anchor="middle" font-size="10" fill="#f3dca0" font-family="Tiro Devanagari Sanskrit">${SIGNS[i].d}</text>`; }
+  return svg(s + `<text x="150" y="147" text-anchor="middle" font-size="15" fill="#fff" font-family="Tiro Devanagari Sanskrit">${c1 || ''}</text><text x="150" y="164" text-anchor="middle" font-size="10" fill="#a9a9c4" font-family="Hanken Grotesk">${c2 || ''}</text>`); };
+/* a sign split into varga blocks, coloured by the lord of the sign each block maps to */
+V.parts = (v) => { const N = { D2: 2, D3: 3, D4: 4, D7: 7, D9: 9, D10: 10, D12: 12, D16: 16, D40: 40, D60: 60 }[v]; if (!N) return V.bands();
+  const rows = v === 'D9' || v === 'D16' ? [[0, 'Aries (movable)'], [1, 'Taurus (fixed)'], [2, 'Gemini (dual)']] : ['D3', 'D4', 'D12', 'D60'].includes(v) ? [[0, 'Aries'], [4, 'Leo']] : [[0, 'Aries (odd)'], [1, 'Taurus (even)']];
+  const W = 262, span = 30 / N; let s = '';
+  rows.forEach(([sg, lab], r) => { const y = 34 + r * 78; s += `<text x="19" y="${y - 8}" font-size="11" fill="#cfd3ea" font-family="Hanken Grotesk">${lab}</text>`;
+    for (let k = 0; k < N; k++) { const x = 19 + k * W / N; const tgt = VARGAS[v].f(sg * 30 + (k + 0.5) * span);
+      s += `<g class="a-pop" style="--d:${0.2 + r * 0.6 + Math.min(k, 12) * 0.07}s"><rect x="${x}" y="${y}" width="${Math.max(1, W / N - 1.5)}" height="40" rx="${N > 16 ? 1 : 5}" fill="${PL[SIGN_LORD[tgt]].col}" fill-opacity=".85"/>${N <= 12 ? `<text x="${x + W / N / 2}" y="${y + 25}" text-anchor="middle" font-size="${N > 9 ? 8.5 : 11}" font-weight="700" fill="#121938" font-family="Hanken Grotesk">${AB2[tgt]}</text>` : ''}</g>`; } });
+  return svg(s + `<text x="150" y="${34 + rows.length * 78 + 4}" text-anchor="middle" font-size="11" fill="#a9a9c4" font-family="Hanken Grotesk">one block = ${dms(span)}</text>`); };
+V.ladder = () => { const L = [['Exalted', '#7fcf9f'], ['Moolatrikona', '#8fd9a8'], ['Own sign', '#b6e0a2'], ['Great friend', '#d9e09a'], ['Friend', '#e9d48a'], ['Neutral', '#e9b44c'], ['Enemy', '#ec9b63'], ['Great enemy', '#ec8060'], ['Debilitated', '#e8705f']];
+  return svg(L.map(([n, c], i) => `<g class="a-pop" style="--d:${0.2 + i * 0.16}s"><rect x="${30 + i * 10}" y="${14 + i * 30}" width="${240 - i * 20}" height="24" rx="6" fill="${c}" fill-opacity=".9"/><text x="${42 + i * 10}" y="${30 + i * 30}" font-size="12" font-weight="700" fill="#121938" font-family="Hanken Grotesk">${n}</text></g>`).join('') + `<text x="272" y="26" text-anchor="end" font-size="10" fill="#7fcf9f" font-family="Hanken Grotesk">strongest</text><text x="272" y="290" text-anchor="end" font-size="10" fill="#e8705f" font-family="Hanken Grotesk">weakest</text>`); };
+V.combust = () => svg(`<circle cx="230" cy="150" r="34" fill="#f2b84b"/><circle cx="230" cy="150" r="62" fill="#f2b84b" fill-opacity=".14"/><circle cx="230" cy="150" r="92" fill="none" stroke="#f2b84b" stroke-opacity=".25" stroke-dasharray="4 5"/><text x="230" y="262" text-anchor="middle" font-size="11" fill="#f3dca0" font-family="Hanken Grotesk">combustion zone</text>
+  <g class="a-combust" style="offset-path:path('M30 150 L178 150');offset-rotate:0deg"><circle r="13" fill="#7fcf9f"/><text y="4" text-anchor="middle" font-size="11" font-weight="700" fill="#121938" font-family="Hanken Grotesk">Me</text></g><text x="30" y="200" font-size="11" fill="#a9a9c4" font-family="Hanken Grotesk">bright</text><text x="150" y="200" font-size="11" fill="#a9a9c4" font-family="Hanken Grotesk">lost in glare</text>`);
+
 const VRULES = {
-  D2: [['Parts', '2 × 15°'], ['Odd sign', '0–15 Sun (Leo) · 15–30 Moon (Cancer)'], ['Even sign', '0–15 Moon (Cancer) · 15–30 Sun (Leo)']],
+  D2: [['Parts', '2 × 15°'], ['Odd sign', '0–15° Sun (Leo), 15–30° Moon (Cancer)'], ['Even sign', '0–15° Moon (Cancer), 15–30° Sun (Leo)']],
   D3: [['Parts', '3 × 10°'], ['0–10°', 'same sign'], ['10–20°', '5th sign'], ['20–30°', '9th sign']],
-  D4: [['Parts', '4 × 7°30′'], ['0–7°30′', 'same sign'], ['7°30′–15°', '4th sign'], ['15°–22°30′', '7th sign'], ['22°30′–30°', '10th sign']],
+  D4: [['Parts', '4 × 7°30′'], ['1st part', 'same sign'], ['2nd part', '4th sign'], ['3rd part', '7th sign'], ['4th part', '10th sign']],
   D7: [['Parts', '7 × 4°17′08″'], ['Odd sign', 'count from the same sign'], ['Even sign', 'count from the 7th sign']],
-  D9: [['Parts', '9 × 3°20′ (= padas)'], ['Movable', 'count from the same sign'], ['Fixed', 'count from the 9th'], ['Dual', 'count from the 5th']],
+  D9: [['Parts', '9 × 3°20′ (one pada each)'], ['Movable sign', 'count from the same sign'], ['Fixed sign', 'count from the 9th'], ['Dual sign', 'count from the 5th']],
   D10: [['Parts', '10 × 3°'], ['Odd sign', 'count from the same sign'], ['Even sign', 'count from the 9th sign']],
-  D12: [['Parts', '12 × 2°30′'], ['All signs', 'count from the same sign']],
-  D16: [['Parts', '16 × 1°52′30″'], ['Movable', 'from Aries'], ['Fixed', 'from Leo'], ['Dual', 'from Sagittarius']],
-  D30: [['Odd', 'Mars 5 · Saturn 5 · Jupiter 8 · Mercury 7 · Venus 5'], ['Odd signs', 'Aries · Aquarius · Sagittarius · Gemini · Libra'], ['Even', 'Venus 5 · Mercury 7 · Jupiter 8 · Saturn 5 · Mars 5'], ['Even signs', 'Taurus · Virgo · Pisces · Capricorn · Scorpio']],
+  D12: [['Parts', '12 × 2°30′'], ['Every sign', 'count from the same sign']],
+  D16: [['Parts', '16 × 1°52′30″'], ['Movable sign', 'count from Aries'], ['Fixed sign', 'count from Leo'], ['Dual sign', 'count from Sagittarius']],
+  D30: [['Odd signs', 'Mars 5°, Saturn 5°, Jupiter 8°, Mercury 7°, Venus 5°'], ['They map to', 'Aries, Aquarius, Sagittarius, Gemini, Libra'], ['Even signs', 'Venus 5°, Mercury 7°, Jupiter 8°, Saturn 5°, Mars 5°'], ['They map to', 'Taurus, Virgo, Pisces, Capricorn, Scorpio']],
   D40: [['Parts', '40 × 0°45′'], ['Odd sign', 'count from Aries'], ['Even sign', 'count from Libra']],
-  D60: [['Parts', '60 × 0°30′'], ['All signs', 'count from the same sign']],
+  D60: [['Parts', '60 × 0°30′'], ['Every sign', 'count from the same sign']],
 };
-const TAGN = { FB: 'Functional benefic', FM: 'Functional malefic', FN: 'Neutral', YK: 'Yogakaraka', Mr: 'Maraka', Bd: 'Badhakesh' };
 const FGROUP = { time: 'math', panchanga: 'math', dasha: 'math', varga: 'math', bhava: 'math', astro: 'astronomy', pred: 'predictive' };
+const GOLD = '#e9b44c', SKY = '#8fb2ee', RED = '#e8705f', GREEN = '#7fcf9f', VIOLET = '#b79cf0';
+const NATURE_COL = { Kshipra: '#7fcf9f', Mridu: '#f3a9d0', Sthira: '#e9b44c', Chara: '#8fb2ee', Ugra: '#e8705f', Tikshna: '#b79cf0', Mishra: '#c9a37a' };
+
 function ruleReels() {
-  const rules = [], forms = [], SEVENP = ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn'];
-  // planets: dignities and profile
+  const rules = [], forms = [], nak = [], yogas = [], simple = [], SEVENP = ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn'];
+  /* ===== every rule ===== */
   SEVENP.forEach((p) => {
     const g = PL[p]; const marks = {};
     const put = (sg, lab, c) => { marks[sg] = marks[sg] ? [marks[sg][0] + '/' + lab, marks[sg][1]] : [lab, c]; };
-    put(g.ex[0], 'Ex', '#7fcf9f'); put(g.deb[0], 'Db', '#e8705f'); g.own.forEach((o) => put(o, 'Own', '#e9b44c')); put(g.mt[0], 'MT', '#8fb2ee');
-    rules.push(R('predictive', `${p}: dignities`, `Exalted ${SIGNS[g.ex[0]].n} ${g.ex[1]}°, debilitated ${SIGNS[g.deb[0]].n} ${g.deb[1]}°, moolatrikona ${SIGNS[g.mt[0]].n} ${g.mt[1]}°–${g.mt[2]}°, own ${g.own.map((o) => SIGNS[o].n).join(' & ')}.`, () => V.wheel(Object.entries(marks).map(([sg, [lab, c]]) => [+sg, lab.length > 6 ? lab.replace('Own/', 'O/') : lab, c])), `${p}'s moolatrikona?`, `${SIGNS[g.mt[0]].n} ${g.mt[1]}°–${g.mt[2]}°.`));
+    put(g.ex[0], 'Ex', GREEN); put(g.deb[0], 'Db', RED); g.own.forEach((o) => put(o, 'Own', GOLD)); put(g.mt[0], 'MT', SKY);
+    rules.push(R('predictive', `${p}: dignities`, `Exalted: ${SIGNS[g.ex[0]].n} ${g.ex[1]}°\nDebilitated: ${SIGNS[g.deb[0]].n} ${g.deb[1]}°\nMoolatrikona: ${SIGNS[g.mt[0]].n} ${g.mt[1]}°–${g.mt[2]}°\nOwn: ${g.own.map((o) => SIGNS[o].n).join(' and ')}`, () => V.wheel(Object.entries(marks).map(([sg, [lab, c]]) => [+sg, lab.length > 6 ? lab.replace('Own/', 'O/') : lab, c])), `${p}'s moolatrikona?`, `${SIGNS[g.mt[0]].n} ${g.mt[1]}°–${g.mt[2]}°.`));
   });
   PORDER.forEach((p) => {
-    const g = PL[p]; const r = NATREL[p];
-    rules.push(R('predictive', `${p} (${g.s})`, g.kar, () => V.seq([['Nature', g.nat], ['Court · avatar', `${g.cab} · ${g.av}`], ['Guna · tattva', `${g.guna} · ${g.tat}`], ['Gender · varna', `${g.sex} · ${g.varna}`], ['Dasha · gem', `${g.dasha} y · ${g.gem}`], ['Aspects', ASPECTS[p].map(ord).join(', ')], ...(r ? [['Friends · enemies', `${r.F.join(', ') || '—'} · ${r.E.join(', ') || 'none'}`]] : [])], g.col), `How many years is ${p}'s Vimshottari dasha?`, `${g.dasha} years.`));
+    const g = PL[p]; const r = NATREL[p]; const mk = { 1: { c: g.col, t: g.a, d: 0.2 } }; ASPECTS[p].forEach((n, k) => { mk[n] = { c: g.col, t: `${ord(n)}`, d: 0.6 + k * 0.4, glow: true }; });
+    rules.push(R('predictive', `${p} (${g.s})`, `Nature: ${g.nat}\nRole: ${g.cab}, avatar ${g.av}\nGuna and tattva: ${g.guna}, ${g.tat}\nDasha: ${g.dasha} years. Gem: ${g.gem}${r ? `\nFriends: ${r.F.join(', ') || 'none'}\nEnemies: ${r.E.join(', ') || 'none'}` : ''}`, () => V.north(mk), `Which houses does ${p} in the 1st aspect?`, ASPECTS[p].map(ord).join(', ') + '.'));
   });
-  // lagnas (functional nature from the ICAS notes table)
   SIGNS.forEach((sg, i) => {
-    const f = lagnaFacts(i); const row = FUNC_TABLE[i]; const by = {};
-    const fb = [], fm = []; SEVENP.forEach((p, k) => { const t = row[k]; if (t.startsWith('FB') || t.startsWith('YK')) fb.push(p); if (t.startsWith('FM')) fm.push(p); });
-    for (let h = 0; h < 12; h++) by[(i + h) % 12] = [{ t: SIGN_LORD[(i + h) % 12].slice(0, 2), col: '#a9a9c4' }];
-    const qs = [[`Yogakaraka for ${sg.n} lagna?`, f.yk ? `${f.yk} (houses ${housesOwned(i, f.yk).join(' and ')}).` : 'None.'], [`Badhakesh for ${sg.n} lagna?`, `${f.badhakaLord} — lord of the ${ord(f.badhakaHouse)} (${SIGNS[f.badhakaSign].n}).`], [`Marakas for ${sg.n} lagna?`, `${[...new Set(f.marakas)].join(' and ')} (2nd and 7th lords).`]];
-    const [q, a] = qs[i % 3];
-    rules.push(R('predictive', `${sg.n} lagna`, `Lord ${f.lord}. Functional benefics ${fb.join(', ') || '—'}; malefics ${fm.join(', ') || '—'} (ICAS table).`, () => V.seq([['Lagna lord', f.lord], ['Yogakaraka', f.yk || 'none'], ['Badhaka', `${ord(f.badhakaHouse)} · ${f.badhakaLord}`], ['Marakas', [...new Set(f.marakas)].join(', ')], ['8th lord', f.eighth], ['Benefics', fb.join(', ') || '—']], col('predictive')), q, a));
+    const f = lagnaFacts(i); const row = FUNC_TABLE[i]; const fb = [], fm = [];
+    SEVENP.forEach((p, k) => { const t = row[k]; if (t.startsWith('FB') || t.startsWith('YK')) fb.push(p); if (t.startsWith('FM')) fm.push(p); });
+    const mk = {}; if (f.yk) housesOwned(i, f.yk).forEach((h, k) => { mk[h] = { c: GOLD, t: 'YK', d: 0.3 + k * 0.3, glow: true }; });
+    const ykBd = f.yk && f.yk === f.badhakaLord; if (!ykBd) mk[f.badhakaHouse] = { c: SKY, t: 'Bd', d: 1.1 }; [2, 7].forEach((h, k) => { mk[h] = { c: RED, t: 'Mr', d: 1.5 + k * 0.3 }; });
+    const qs = [[`Yogakaraka for ${sg.n} lagna?`, f.yk ? `${f.yk} (houses ${housesOwned(i, f.yk).join(' and ')}).` : 'None.'], [`Badhakesh for ${sg.n} lagna?`, `${f.badhakaLord}, lord of the ${ord(f.badhakaHouse)} (${SIGNS[f.badhakaSign].n}).`], [`Marakas for ${sg.n} lagna?`, `${[...new Set(f.marakas)].join(' and ')} (2nd and 7th lords).`]];
+    rules.push(R('predictive', `${sg.n} lagna`, `Lagna lord: ${f.lord}\nYogakaraka (YK): ${f.yk || 'none'}\nBadhaka (Bd): ${ord(f.badhakaHouse)} house, ${f.badhakaLord}${ykBd ? ' — but as yogakaraka it does not act as badhakesh (notes)' : ''}\nMarakas (Mr): ${[...new Set(f.marakas)].join(' and ')}\nFunctional benefics: ${fb.join(', ') || 'none'}`, () => V.north(mk, i), qs[i % 3][0], qs[i % 3][1]));
   });
-  // signs
-  SIGNS.forEach((sg, i) => rules.push(R('predictive', `${sg.n} — ${sg.s}`, sg.traits, () => V.seq([['Lord', sg.lord], ['Element · modality', `${sg.el} · ${sg.mod}`], ['Nature', sg.sex], ['Rising', `${sg.rise} · ${sg.strong.toLowerCase()}`], ['Varna · direction', `${sg.varna} · ${sg.dir}`], ['Body', sg.body], ['Limbs', sg.limbs]], col('predictive')), `Which body part does ${sg.n} rule?`, sg.body + '.')));
-  // houses
+  SIGNS.forEach((sg, i) => {
+    const trine = [i, (i + 4) % 12, (i + 8) % 12]; const col2 = { Fire: RED, Earth: GREEN, Air: SKY, Water: VIOLET }[sg.el];
+    rules.push(R('predictive', `${sg.n} (${sg.s})`, `Lord: ${sg.lord}\nElement and type: ${sg.el}, ${sg.mod.toLowerCase()}\nNature: ${sg.sex}, ${sg.rise}\nVarna and direction: ${sg.varna}, ${sg.dir}\nBody: ${sg.body}\n${sg.traits}`, () => V.wheel(trine.map((t, k) => [t, k === 0 ? SIGNS[t].n.slice(0, 3) : AB2[t], k === 0 ? col2 : col2 + '88'])), `Which body part does ${sg.n} rule?`, sg.body + '.'));
+  });
   (window.BHAVA || []).forEach(([n, k, kar, body], i) => { const h = i + 1; const groups = Object.keys(window.HOUSE_CLASS || {}).filter((g) => window.HOUSE_CLASS[g].includes(h));
-    rules.push(R('predictive', `${ord(h)} house — ${n}`, k, () => V.seq([['Karaka', kar], ['Body', body], ['Groups', groups.join(', ')], ['Bhavat bhavam', `${ord(((h - 1) * 2) % 12 + 1)} repeats it · ${ord((h + 10) % 12 + 1)} is its loss`]], col('predictive')), `Karaka of the ${ord(h)} house?`, kar + '.')); });
-  // nakshatra lords
+    const bb = ((h - 1) * 2) % 12 + 1, loss = (h + 10) % 12 + 1; const mk = { [h]: { c: GOLD, t: n.split(' ')[0], d: 0.2, glow: true } }; if (bb !== h) mk[bb] = { c: SKY, t: 'repeat', d: 0.9 }; mk[loss] = { c: RED, t: 'loss', d: 1.3 };
+    rules.push(R('predictive', `${ord(h)} house: ${n}`, `${k}.\nKaraka: ${kar}.\nBody: ${body}.\nGroups: ${groups.join(', ')}.`, () => V.north(mk), `Karaka of the ${ord(h)} house?`, kar + '.')); });
   DASHA_ORDER.forEach((lord, k) => { const ns = [k, k + 9, k + 18];
-    rules.push(R('math', `${lord}'s nakshatras`, `${lord} rules three nakshatras, 120° apart, and a ${PL[lord].dasha}-year dasha.`, () => V.seq(ns.map((i) => [NAK[i].n, `${fmtLon(i * NAKSPAN)} – ${fmtLon((i + 1) * NAKSPAN - 1e-6)}`]).concat([['Dasha', `${PL[lord].dasha} years · ${ord(k + 1)} in the cycle`]]), PL[lord].col), `Which planet rules ${NAK[ns[1]].n}?`, `${lord}.`)); });
-  // vargas — rule plus two worked examples computed from the rule
+    rules.push(R('math', `${lord}'s nakshatras`, `${ns.map((i) => NAK[i].n).join(', ')}.\nThey are 120° apart.\n${lord} dasha: ${PL[lord].dasha} years, ${ord(k + 1)} in the cycle.`, () => V.nak(ns.map((i) => [i, PL[lord].col]), lord, `${PL[lord].dasha} years`), `Which planet rules ${NAK[ns[1]].n}?`, `${lord}.`)); });
   Object.keys(VRULES).forEach((v) => { const ex1 = 2 * 30 + 17.5, ex2 = 3 * 30 + 17.5;
-    rules.push(R('math', `${v} ${VARGAS[v].name}`, `Used for ${VARGAS[v].use.toLowerCase()}. Gemini 17°30′ → ${SIGNS[VARGAS[v].f(ex1)].n}; Cancer 17°30′ → ${SIGNS[VARGAS[v].f(ex2)].n}.`, () => V.seq(VRULES[v], col('math')), `Gemini 17°30′ in the ${v}?`, `${SIGNS[VARGAS[v].f(ex1)].n} — ${VARGAS[v].how(ex1)}.`)); });
-  // yogas (definitions as in the notes)
+    rules.push(R('math', `${v} ${VARGAS[v].name}`, `${VRULES[v].map(([a, b]) => `${a}: ${b}`).join('\n')}\nGemini 17°30′ → ${SIGNS[VARGAS[v].f(ex1)].n}; Cancer 17°30′ → ${SIGNS[VARGAS[v].f(ex2)].n}.`, () => V.parts(v), `Gemini 17°30′ in the ${v}?`, `${SIGNS[VARGAS[v].f(ex1)].n} — ${VARGAS[v].how(ex1)}.`)); });
   (window.YOGA_DEFS || []).forEach((y) => { const by = {}; Object.entries(y.ex.pl).forEach(([p, sg]) => (by[sg] = by[sg] || []).push({ t: PL[p].a, col: PL[p].col }));
     rules.push(R('predictive', `${y.n} yoga`, y.rule.replace(/<[^>]+>/g, ''), () => V.chart(y.ex.lag, by, y.ex.hl), `Results of ${y.n} yoga?`, y.res)); });
-  // every formula
-  (window.FORMULAS || []).forEach((f) => forms.push(R(FGROUP[f.g] || 'math', f.t, f.ex.replace(/<[^>]+>/g, ''), () => V.formula(f.f.replace(/ · /g, '<br>'), '', true), `State the rule: ${f.t}.`, f.f.replace(/<br>/g, ' · '))));
-  return { rules, forms };
+  (window.FORMULAS || []).forEach((f) => forms.push(R(FGROUP[f.g] || 'math', f.t, f.ex.replace(/<[^>]+>/g, ''), () => V.formula(f.f, '', true), `State the rule: ${f.t}.`, f.f.replace(/<br>/g, '; '))));
+
+  /* ===== nakshatras ===== */
+  const NX = window.NAKX || [];
+  nak.push(R('predictive', 'What is a nakshatra?', '27 equal parts of the zodiac, 13°20′ each.\nAbout the distance the Moon travels in a day.\nEach has 4 padas of 3°20′.\nSo every sign holds exactly 9 padas.', () => V.nak([[0, GREEN], [1, GREEN], [2, GREEN]], 'Aries', 'Ashwini + Bharani + Krittika 1'), 'How many padas are in one sign?', '9 (30° ÷ 3°20′).'));
+  nak.push(R('predictive', 'Seven natures of nakshatras', 'Each nakshatra has a nature used in muhurta.\nSwift and soft ones suit gentle beginnings.\nFierce and sharp ones suit bold or destructive work.', () => V.seq(Object.keys(NATURE_COL).map((k) => [k, NX.filter((n) => n.nature.startsWith(k)).map((n) => n.n).join(', ')]), col('predictive')), 'Name the Sthira (fixed) nakshatras.', 'Rohini, Uttara Phalguni, Uttara Ashadha, Uttara Bhadrapada.'));
+  nak.push(R('predictive', 'Gandanta: the knot points', 'Where a water sign ends and a fire sign starts, the sign and nakshatra end together.\nEnd of Cancer (Ashlesha), Scorpio (Jyeshtha) and Pisces (Revati).\nA planet or lagna here is sensitive.', () => V.nak([[8, RED], [17, RED], [26, RED], [9, GOLD], [18, GOLD], [0, GOLD]], 'Gandanta', 'water → fire'), 'Which nakshatra ends at the end of Scorpio?', 'Jyeshtha.'));
+  nak.push(R('predictive', 'Abhijit, the 28th', 'Spans 276°40′ to 280°53′20″.\nThe last pada of Uttara Ashadha plus the first 1/15 of Shravana.\nThe most auspicious nakshatra; used in muhurta.', () => V.nak([[20, GOLD], [21, GOLD]], 'Abhijit', 'Capricorn 6°40′–10°53′'), 'Where does Abhijit fall?', '276°40′ to 280°53′20″ — Capricorn 6°40′ to 10°53′20″.'));
+  nak.push(R('predictive', 'Janma nakshatra and names', 'Janma nakshatra = the Moon\'s nakshatra at birth.\nUsed in marriage matching and pujas.\nEach pada has a naming syllable.\nAshwini: Chu, Che, Cho, La.', () => V.seq(NX.slice(0, 6).map((n) => [n.n, n.syl]), col('predictive')), 'What are the pada syllables of Rohini?', 'O, Va, Vi, Vu.'));
+  NX.forEach((n) => {
+    const nc = NATURE_COL[n.nature.split(' ')[0]] || PL[n.lord].col;
+    nak.push(R('predictive', `${n.i + 1}. ${n.n}`, `Meaning: "${n.meaning}". Symbol: ${n.symbol}.\nLord: ${n.lord} (${PL[n.lord].dasha}-year dasha)\nDeity: ${n.deity2}\nNature: ${n.nature}\n${n.traits}`, () => V.nak([[n.i, nc]], n.n, `${fmtLon(n.i * NAKSPAN)} – ${fmtLon((n.i + 1) * NAKSPAN - 1e-6)}`), `Pada syllables and body part of ${n.n}?`, `${n.syl}; ${n.body}. Padas: ${n.padas.map((p, k) => `${k + 1}) ${p}`).join('; ')}.`));
+  });
+
+  /* ===== yogas made simple ===== */
+  const Y = (title, one, steps, hook, marks, q, a) => yogas.push(R('predictive', title, `${one}\n${steps.map((s2, k) => `Step ${k + 1}: ${s2}`).join('\n')}\nRemember: ${hook}`, () => V.north(marks), q, a));
+  const mo = (h, extra) => ({ [h]: { c: '#dfe6f5', t: 'Mo', d: 0.2 }, ...extra });
+  const su = (h, extra) => ({ [h]: { c: GOLD, t: 'Su', d: 0.2 }, ...extra });
+  Y('Raja yoga', 'A trikona lord joins a kendra lord.', ['Find the lords of the 5th and 9th.', 'Find the lords of the 1st, 4th, 7th, 10th.', 'Do they conjoin, aspect or exchange signs?'], 'luck (trikona) + power (kendra) = status.', { 5: { c: GOLD, t: '5', d: .2 }, 9: { c: GOLD, t: '9', d: .4 }, 1: { c: SKY, t: '1', d: .8 }, 4: { c: SKY, t: '4', d: 1 }, 7: { c: SKY, t: '7', d: 1.2 }, 10: { c: SKY, t: '10', d: 1.4 } }, 'Which lords make a raja yoga?', 'A lord of 5 or 9 associating with a lord of 1, 4, 7 or 10.');
+  Y('Dhana yoga', 'A wealth lord joins a luck lord.', ['Find the lords of the 2nd and 11th.', 'Find the lords of the 5th and 9th.', 'Are they together, in mutual aspect or exchange?'], 'money houses (2, 11) + luck houses (5, 9) = wealth.', { 2: { c: GREEN, t: '2', d: .2 }, 11: { c: GREEN, t: '11', d: .4 }, 5: { c: GOLD, t: '5', d: .8 }, 9: { c: GOLD, t: '9', d: 1 } }, 'Which lords make a dhana yoga?', 'Lords of 2 or 11 with lords of 5 or 9.');
+  Y('Arishta yoga', 'A trouble-house lord spoils a good house.', ['Find the lords of 6, 8 and 12.', 'See if they join the lords of 1, 4, 5, 7, 9 or 10.', 'That good house suffers.'], 'dusthana lord + good lord = damage.', { 6: { c: RED, t: '6', d: .2 }, 8: { c: RED, t: '8', d: .4 }, 12: { c: RED, t: '12', d: .6 } }, 'Which lords cause arishta?', '6th, 8th or 12th lords joining lords of 1, 4, 5, 7, 9 or 10.');
+  const PMY = [['Ruchaka', 'Mars', 'Aries, Scorpio or Capricorn', 'Ruchaka = radiant warrior: bold commander.', 10], ['Bhadra', 'Mercury', 'Gemini or Virgo', 'Bhadra = noble mind: learned, eloquent.', 4], ['Hamsa', 'Jupiter', 'Sagittarius, Pisces or Cancer', 'Hamsa = swan: wise, respected.', 7], ['Malavya', 'Venus', 'Taurus, Libra or Pisces', 'Malavya = beauty and comfort.', 1], ['Sasa', 'Saturn', 'Capricorn, Aquarius or Libra', 'Sasa = leader of the masses.', 10]];
+  PMY.forEach(([n, p, signs, hook, h]) => Y(`${n} yoga (${p})`, `${p} in its own or exaltation sign, in a kendra.`, [`Is ${p} in ${signs}?`, 'Is that sign the 1st, 4th, 7th or 10th from lagna?', 'Check it is not spoiled by conjunction with nodes or combustion.'], hook, { 1: { c: SKY, t: '1', d: .2 }, 4: { c: SKY, t: '4', d: .3 }, 7: { c: SKY, t: '7', d: .4 }, 10: { c: SKY, t: '10', d: .5 }, [h]: { c: PL[p].col, t: PL[p].a, d: 1, glow: true } }, `Which signs give ${n} yoga?`, `${signs}, when in a kendra.`));
+  Y('Sunapha yoga', 'A planet (not the Sun) in the 2nd from the Moon.', ['Find the Moon.', 'Look one sign ahead.', 'Is any planet except the Sun there?'], 'company in front of the Moon = self-made wealth and fame.', mo(4, { 5: { c: GREEN, t: '2nd', d: .8, glow: true } }), 'Planet in the 2nd from the Moon makes…?', 'Sunapha yoga.');
+  Y('Anapha yoga', 'A planet (not the Sun) in the 12th from the Moon.', ['Find the Moon.', 'Look one sign behind.', 'Is any planet except the Sun there?'], 'company behind the Moon = charming, healthy, famous.', mo(4, { 3: { c: GREEN, t: '12th', d: .8, glow: true } }), 'Planet in the 12th from the Moon makes…?', 'Anapha yoga.');
+  Y('Durudhara yoga', 'Planets (not the Sun) on both sides of the Moon.', ['Check the 2nd from the Moon.', 'Check the 12th from the Moon.', 'Both occupied → Durudhara.'], 'Moon held from both sides = wealth and comforts.', mo(4, { 3: { c: GREEN, t: '12th', d: .7 }, 5: { c: GREEN, t: '2nd', d: 1 } }), 'What is Durudhara?', 'Planets (other than Sun) in both the 2nd and 12th from the Moon.');
+  Y('Kemadruma yoga', 'No planet (other than the Sun) on either side of the Moon.', ['2nd and 12th from the Moon are empty.', 'Look for any planet in a kendra from lagna or Moon.', 'If found, or strong Jupiter aspects lagna, it is cancelled.'], 'a lonely Moon = struggle, unless a kendra rescues it.', mo(4, { 3: { c: RED, t: 'empty', d: .7 }, 5: { c: RED, t: 'empty', d: .9 } }), 'How is Kemadruma cancelled?', 'A planet in a kendra from lagna or Moon, or strong Jupiter aspecting the lagna.');
+  Y('Gajakesari yoga', 'Jupiter in a kendra from the Moon.', ['Find the Moon.', 'Count to Jupiter.', 'Is it 1, 4, 7 or 10 — and Jupiter not combust, debilitated or afflicted?'], 'Gaja (elephant) + Kesari (lion) = dignity with courage.', mo(1, { 4: { c: '#f5d37a', t: 'Ju', d: .6 }, 7: { c: '#f5d37a', t: 'Ju?', d: .9 }, 10: { c: '#f5d37a', t: 'Ju?', d: 1.2 } }), 'Jupiter 7th from the Moon. Gajakesari?', 'Yes — the 7th is a kendra.');
+  Y('Chandra-Mangala yoga', 'Moon and Mars together, or opposite each other.', ['Find the Moon and Mars.', 'Same sign, or 7th from each other?', 'Then the yoga is formed.'], 'mind + energy = money, often by bold means.', mo(2, { 8: { c: '#ef6b5a', t: 'Ma', d: .8, glow: true } }), 'What is the result of Chandra-Mangala?', 'Wealth, earned by force or bold means; may be harsh to mother.');
+  Y('Shakata yoga', 'Moon in the 6th, 8th or 12th from Jupiter.', ['Find Jupiter.', 'Count to the Moon.', 'Is it 6, 8 or 12?'], 'Shakata = cart wheel: life goes up and down.', { 1: { c: '#f5d37a', t: 'Ju', d: .2 }, 6: { c: RED, t: 'Mo?', d: .7 }, 8: { c: RED, t: 'Mo?', d: .9 }, 12: { c: RED, t: 'Mo?', d: 1.1 } }, 'Is Shakata yoga good or bad?', 'Inauspicious — ups and downs, insecurity.');
+  Y('Chandradhi (Adhi) yoga', 'Benefics in the 6th, 7th and/or 8th from the Moon.', ['Find the Moon.', 'Look at the 6th, 7th and 8th from it.', 'Count the benefics there: three = best, two = moderate, one = ordinary.'], 'benefics guarding the Moon = high position.', mo(1, { 6: { c: GREEN, t: '6th', d: .6 }, 7: { c: GREEN, t: '7th', d: .8 }, 8: { c: GREEN, t: '8th', d: 1 } }), 'Which planets count for Chandradhi?', 'Benefics — Mercury, Jupiter, Venus.');
+  Y('Amala yoga', 'A benefic in the 10th from lagna or the Moon.', ['Look at the 10th from lagna.', 'Look at the 10th from the Moon.', 'A benefic in either forms it.'], 'Amala = spotless: a clean reputation.', { 1: { c: SKY, t: 'Lag', d: .2 }, 10: { c: GREEN, t: 'Ben', d: .8, glow: true } }, 'Define Amala yoga.', 'A benefic in the 10th from lagna or Moon.');
+  Y('Vesi yoga', 'A planet in the 2nd from the Sun (not Moon, Rahu, Ketu).', ['Find the Sun.', 'Look one sign ahead.', 'Any planet except Moon, Rahu, Ketu?'], 'company ahead of the Sun = lucky and honoured.', su(5, { 6: { c: GREEN, t: '2nd', d: .8, glow: true } }), 'Planet in the 2nd from the Sun makes…?', 'Vesi yoga.');
+  Y('Vosi yoga', 'A benefic planet in the 12th from the Sun (as in the notes).', ['Find the Sun.', 'Look one sign behind.', 'Is a benefic (Mercury, Jupiter, Venus) there?'], 'a benefic behind the Sun = skilful, charitable.', su(5, { 4: { c: GREEN, t: '12th', d: .8, glow: true } }), 'Per the notes, what forms Vosi?', 'A benefic in the 12th from the Sun (not Moon, Rahu, Ketu).');
+  Y('Ubhayachari yoga', 'Planets on both sides of the Sun.', ['Check the 2nd from the Sun.', 'Check the 12th from the Sun.', 'Both occupied (not Moon, Rahu, Ketu) → Ubhayachari.'], 'Sun escorted on both sides = king-like.', su(5, { 4: { c: GREEN, t: '12th', d: .7 }, 6: { c: GREEN, t: '2nd', d: 1 } }), 'What is Ubhayachari?', 'Vesi and Vosi together.');
+  Y('Budha-Aditya yoga', 'Sun and Mercury in the same sign.', ['Find the Sun.', 'Is Mercury with it?', 'Best in Gemini, Leo or Virgo, Mercury not deeply combust.'], 'Sun (status) + Mercury (intellect) = clever rise.', { 5: { c: GOLD, t: 'Su+Me', d: .4, glow: true } }, 'Which planets form Budha-Aditya?', 'Sun and Mercury.');
+  Y('Viparita Raja yoga', 'A dusthana lord sits in a dusthana.', ['Find the lords of 6, 8 and 12.', 'Is one placed in the 6th (Harsha), 8th (Sarala) or 12th (Vimala)?', 'Bad + bad = good: rise after obstacles fall.'], 'two negatives make a positive.', { 6: { c: RED, t: 'Harsha', d: .3, fs: 9 }, 8: { c: RED, t: 'Sarala', d: .6, fs: 9 }, 12: { c: RED, t: 'Vimala', d: .9, fs: 9 } }, 'Same result as other raja yogas?', 'No — success comes through reversal, after enemies or obstacles fall.');
+  Y('Neecha Bhanga Raja yoga', 'A debilitated planet\'s weakness is cancelled.', ['Find a debilitated planet.', 'Is the lord of its debilitation or exaltation sign in a kendra from lagna or Moon?', 'Or does that lord aspect it? Then the fall is cancelled.'], 'a fall that turns into a rise.', { 10: { c: '#f5d37a', t: 'Ju↓', d: .3 }, 4: { c: '#9db1ff', t: 'Sa', d: .9, glow: true } }, 'Give one cancellation condition.', 'The lord of the debilitation sign placed in a kendra from lagna or Moon.');
+  Y('Jaya yoga', '6th lord debilitated and 10th lord exalted.', ['Find the 6th lord: is it debilitated?', 'Find the 10th lord: is it exalted?', 'Both true → Jaya.'], 'enemies weak, career strong = victory.', { 6: { c: RED, t: 'deb', d: .3 }, 10: { c: GREEN, t: 'exalt', d: .8, glow: true } }, 'Define Jaya yoga.', '6th lord debilitated and 10th lord exalted.');
+  Y('Kartari yoga', 'A house hemmed in on both sides.', ['Pick a house (often the lagna).', 'Look at the houses on either side.', 'Benefics on both → Shubha Kartari; malefics on both → Papa Kartari.'], 'kartari = scissors.', { 12: { c: GREEN, t: 'Ju', d: .3 }, 1: { c: GOLD, t: 'Lag', d: .6 }, 2: { c: GREEN, t: 'Ve', d: .9 } }, 'What does Papa Kartari do?', 'Damages the hemmed house and its planets — not the whole chart.');
+  Y('Mahabhagya yoga', 'Lagna, Sun and Moon all in odd signs (male, day birth) or even signs (female, night birth).', ['Note the sex and day or night birth.', 'Check the lagna, Sun and Moon signs.', 'All odd (male, day) or all even (female, night)?'], 'body, soul and mind in tune = great fortune.', { 1: { c: GOLD, t: 'Lag', d: .3 }, 5: { c: GOLD, t: 'Su', d: .6 }, 9: { c: '#dfe6f5', t: 'Mo', d: .9 } }, 'Mahabhagya for a man needs…?', 'Day birth with lagna, Sun and Moon in odd signs.');
+
+  /* ===== predictive made simple ===== */
+  const S = (title, text, viz, q, a) => simple.push(R('predictive', title, text, viz, q, a));
+  S('A chart in one picture', 'Planets are the actors.\nSigns are their costumes: how they behave.\nHouses are the stage: where in life it happens.', () => V.seq([['Planet', 'who acts'], ['Sign', 'how it acts'], ['House', 'where in life']], VIOLET), 'Which tells you "where in life"?', 'The house.');
+  S('Lagna is you', 'The sign rising in the east at birth.\nIt becomes the 1st house.\nEvery other house is counted from it.', () => V.north({ 1: { c: GOLD, t: 'You', d: .3, glow: true } }), 'What is the 1st house?', 'The lagna — the sign rising at birth.');
+  S('Twelve departments of life', 'Each house runs one area of life.\nTo read that area, read its house.', () => V.north({ 1: { c: GOLD, t: 'Self', d: .1, fs: 9 }, 2: { c: GOLD, t: 'Wealth', d: .2, fs: 9 }, 3: { c: GOLD, t: 'Siblings', d: .3, fs: 8 }, 4: { c: GOLD, t: 'Home', d: .4, fs: 9 }, 5: { c: GOLD, t: 'Children', d: .5, fs: 8 }, 6: { c: GOLD, t: 'Enemies', d: .6, fs: 8 }, 7: { c: GOLD, t: 'Spouse', d: .7, fs: 9 }, 8: { c: GOLD, t: 'Longevity', d: .8, fs: 8 }, 9: { c: GOLD, t: 'Fortune', d: .9, fs: 8 }, 10: { c: GOLD, t: 'Career', d: 1, fs: 9 }, 11: { c: GOLD, t: 'Gains', d: 1.1, fs: 9 }, 12: { c: GOLD, t: 'Loss', d: 1.2, fs: 9 } }), 'Which house is career?', 'The 10th.');
+  S('Four house families', 'Kendras 1, 4, 7, 10 are pillars: strength.\nTrikonas 1, 5, 9 are luck.\nDusthanas 6, 8, 12 are trouble.\nUpachayas 3, 6, 10, 11 grow with time.', () => V.north({ 1: { c: SKY, t: 'K+T', d: .2 }, 4: { c: SKY, t: 'K', d: .3 }, 7: { c: SKY, t: 'K', d: .4 }, 10: { c: SKY, t: 'K', d: .5 }, 5: { c: GOLD, t: 'T', d: .8 }, 9: { c: GOLD, t: 'T', d: .9 }, 6: { c: RED, t: 'D', d: 1.2 }, 8: { c: RED, t: 'D', d: 1.3 }, 12: { c: RED, t: 'D', d: 1.4 }, 3: { c: GREEN, t: 'U', d: 1.7 }, 11: { c: GREEN, t: 'U', d: 1.8 } }), 'Which houses are both kendra and trikona?', 'Only the 1st.');
+  S('House lords are managers', 'Every house holds a sign; that sign\'s lord manages the house.\nWhere the manager sits, the house\'s results flow there.\nExample: 10th lord in the 9th — career through fortune or father.', () => V.north({ 10: { c: GOLD, t: 'job', d: .3 }, 9: { c: SKY, t: 'lord', d: .9, glow: true } }), 'What is a house lord?', 'The lord of the sign occupying that house.');
+  S('Natural vs functional nature', 'Natural nature is personality: Jupiter is kind, Saturn strict.\nFunctional nature is the job your lagna gives it.\nA kind planet given a bad department can act against you.', () => V.seq([['Natural', 'fixed for every chart'], ['Functional', 'changes with the lagna']], VIOLET), 'Does a natural benefic always help?', 'No — its functional role (houses owned) decides that for your lagna.');
+  S('Functional rules in three lines', 'Owns 1, 5 or 9: functional benefic.\nOwns 3, 6, 11 or 2, 8, 12: functional malefic.\nOwns a kendra and a trikona: yogakaraka, the best.', () => V.north({ 1: { c: GREEN, t: 'FB', d: .2 }, 5: { c: GREEN, t: 'FB', d: .3 }, 9: { c: GREEN, t: 'FB', d: .4 }, 3: { c: RED, t: 'FM', d: .7 }, 6: { c: RED, t: 'FM', d: .8 }, 11: { c: RED, t: 'FM', d: .9 }, 2: { c: RED, t: 'FM', d: 1 }, 8: { c: RED, t: 'FM', d: 1.1 }, 12: { c: RED, t: 'FM', d: 1.2 } }), 'Lord of the 9th is…?', 'A functional benefic.');
+  S('Kendradhipatya dosha, simply', 'A benefic that manages only a pillar (4, 7, 10) loses its goodness and turns neutral.\nA malefic managing a pillar calms down to neutral.\nThe lagna lord never suffers this.', () => V.north({ 4: { c: SKY, t: '4', d: .3 }, 7: { c: SKY, t: '7', d: .5 }, 10: { c: SKY, t: '10', d: .7 } }), 'Example of kendradhipatya dosha?', 'Gemini lagna: Jupiter owns the 7th and 10th.');
+  S('Badhaka: the blocker', 'Movable lagna: 11th lord blocks.\nFixed lagna: 9th lord blocks.\nDual lagna: 7th lord blocks.\nMemory: Move-11, Fix-9, Dual-7.', () => V.seq([['Movable', '11th'], ['Fixed', '9th'], ['Dual', '7th']], col('predictive')), 'Badhaka house for Leo lagna?', '9th (Leo is fixed).');
+  S('Why 2 and 7 are marakas', 'Longevity houses are the 8th and the 3rd (8th from 8th).\nThe 12th from each "spends" life: the 7th and the 2nd.\nSo the 2nd and 7th lords are marakas.', () => V.north({ 8: { c: GREEN, t: 'life', d: .2 }, 3: { c: GREEN, t: 'life', d: .4 }, 7: { c: RED, t: 'Mr', d: .9, glow: true }, 2: { c: RED, t: 'Mr', d: 1.1, glow: true } }), 'Why is the 7th a maraka house?', 'It is the 12th (loss) from the 8th, the house of longevity.');
+  S('The dignity ladder', 'Where a planet sits decides how strong it is.\nHigher on the ladder = stronger results.', () => V.ladder(), 'Which is stronger: own sign or friend\'s sign?', 'Own sign.');
+  S('Exalted and debilitated are opposite', 'Debilitation is always 7 signs (180°) from exaltation, at the same degree.\nSun: Aries 10° and Libra 10°.\nSaturn: Libra 20° and Aries 20°.', () => V.wheel([[0, 'Ex', GREEN], [6, 'Db', RED]]), 'Mars exalts in Capricorn 28°. Debilitation?', 'Cancer 28°.');
+  S('Home, office, throne', 'Own sign is the planet\'s home.\nMoolatrikona is its office, where it works best.\nExaltation is its throne.', () => V.seq([['Own sign', 'home'], ['Moolatrikona', 'office'], ['Exaltation', 'throne']], col('predictive')), 'What is moolatrikona, simply?', 'The planet\'s office — the sign range where it works best.');
+  S('Friendship in three layers', 'Natural: permanent friendship from the tables.\nTemporary: depends on seating — 2, 3, 4, 10, 11, 12 apart are friends.\nCompound: add the two.', () => V.seq([['Natural', 'never changes'], ['Temporary', 'changes with each chart'], ['Compound', 'natural + temporary']], col('predictive')), 'Planets 7 apart: temporary friends?', 'No — temporary enemies.');
+  S('Aspects: where a planet looks', 'Every planet looks straight across: the 7th.\nMars also looks at the 4th and 8th.\nJupiter at the 5th and 9th; Saturn at the 3rd and 10th.', () => V.aspect(), 'Which planet looks at the 3rd and 10th?', 'Saturn.');
+  S('Combustion: too close to the king', 'A planet near the Sun is lost in its glare.\nIt loses strength (Mushita avastha).\nRahu and Ketu never combust.', () => V.combust(), 'Mercury\'s combustion orb?', '14° (12° when retrograde).');
+  S('Read any topic three ways', 'The house: e.g. the 5th for children.\nIts lord: where the 5th lord sits.\nIts karaka: Jupiter for children.\nAll three agree = a sure result.', () => V.north({ 5: { c: GOLD, t: 'house', d: .3, glow: true }, 9: { c: SKY, t: 'lord', d: .8 }, 1: { c: '#f5d37a', t: 'Ju', d: 1.2 } }), 'The three factors for any topic?', 'The house, its lord and its karaka.');
+  S('Karako bhava nashaya', 'A karaka sitting in its own house can harm that house.\nJupiter in the 5th: delays with children.\nThe karaka "crowds" its own department.', () => V.north({ 5: { c: '#f5d37a', t: 'Ju', d: .3, glow: true } }), 'What does karako bhava nashaya mean?', 'The karaka placed in its own bhava destroys (harms) that bhava\'s results.');
+  S('The house-from-house trick', 'Count a house again from itself.\n4th from the 4th is the 7th: it also speaks for the 4th.\nThe 12th from any house is its loss.', () => V.north({ 4: { c: GOLD, t: '4', d: .3 }, 7: { c: SKY, t: '4×4', d: .9 }, 3: { c: RED, t: 'loss', d: 1.3 } }), 'Which house shows loss of wealth (2nd)?', 'The 1st (12th from the 2nd).');
+  S('The Moon chart', 'Treat the Moon\'s sign as a second lagna.\nThe Moon is the mind, so it shows how life feels.\nMany yogas are counted from the Moon.', () => V.north({ 1: { c: '#dfe6f5', t: 'Mo', d: .3, glow: true } }), 'What is Chandra lagna?', 'The Moon\'s sign used as the 1st house.');
+  S('Vargottama', 'Same sign in the D1 and the D9.\nLike passing the same test twice.\nThe planet becomes strong.', () => V.parts('D9'), 'Taurus 15°22′ — vargottama?', 'Yes: Taurus in D1 and Taurus in D9.');
+  S('Upachaya: where malefics win', 'Houses 3, 6, 10, 11 improve with time.\nMalefics placed here fight and win.\nSaturn or Mars in the 3rd, 6th or 11th is good.', () => V.north({ 3: { c: GREEN, t: '3', d: .2 }, 6: { c: GREEN, t: '6', d: .4 }, 10: { c: GREEN, t: '10', d: .6 }, 11: { c: GREEN, t: '11', d: .8 } }), 'Name the upachaya houses.', '3, 6, 10, 11.');
+  S('Rahu and Ketu, simply', 'They own no sign.\nRahu acts like Saturn (Shanivat Rahu).\nKetu acts like Mars (Kujavat Ketu).\nBoth do well in the 3rd, 6th and 11th.', () => V.north({ 3: { c: VIOLET, t: 'Ra/Ke', d: .3, fs: 9 }, 6: { c: VIOLET, t: 'Ra/Ke', d: .5, fs: 9 }, 11: { c: VIOLET, t: 'Ra/Ke', d: .7, fs: 9 } }), 'Ketu behaves like which planet?', 'Mars.');
+  S('Avasthas: mood and age', 'Baladi: the planet\'s age by degree.\nJagradadi: awake in own or exalted sign, dreaming in a friend\'s, asleep in an enemy\'s.\nDeeptadi: ten moods — Deepta when exalted, Deena when debilitated.', () => V.seq([['Baladi', 'age'], ['Jagradadi', 'alertness'], ['Deeptadi', 'mood']], col('predictive')), 'Jagradadi state in own sign?', 'Jagrat (awake) — full results.');
+  S('Signs in one breath', 'Modality repeats every 3 signs: movable, fixed, dual.\nElement repeats every 4: fire, earth, air, water.\nOdd signs are male; even signs are female.', () => V.wheel([[0, 'M', RED], [1, 'F', GREEN], [2, 'D', SKY], [3, 'M', VIOLET], [4, 'F', RED], [5, 'D', GREEN]]), 'Is Scorpio movable, fixed or dual?', 'Fixed.');
+  S('Answering a chart question', 'Note the lagna and its lord.\nMark each planet\'s house and sign.\nCheck dignity: exalted, own, friend, enemy, debilitated.\nList the yogakaraka, badhaka and marakas.\nLook for yogas from lagna, Moon and Sun.', () => V.seq([['1', 'lagna + lord'], ['2', 'houses and signs'], ['3', 'dignities'], ['4', 'YK, badhaka, marakas'], ['5', 'yogas']], col('predictive')), 'First step for any chart question?', 'Note the lagna and its lord.');
+  return { rules, forms, nak, yogas, simple };
 }
 
 App.sectionCounts = App.sectionCounts || {};
@@ -212,9 +319,11 @@ App.register('reels', (root) => {
 
   let mood = localStorage.getItem('praveena.reels.mood') || 'flute';
   let order = localStorage.getItem('praveena.reels.order') || 'shuffle';
-  const GEN = ruleReels(); const DECKS = { concepts: REELS, rules: GEN.rules, formulas: GEN.forms, all: [...REELS, ...GEN.rules, ...GEN.forms] };
-  let deck = localStorage.getItem('praveena.reels.deck') || 'concepts';
-  $('#rs-deck', wrap).replaceWith(Object.assign(segmented([['concepts', `Concepts (${REELS.length})`], ['rules', `Every rule (${GEN.rules.length})`], ['formulas', `Formulas (${GEN.forms.length})`], ['all', `All (${DECKS.all.length})`]], deck, (v) => { deck = v; localStorage.setItem('praveena.reels.deck', v); }), { id: 'rs-deck' }));
+  const GEN = ruleReels(); const DECKS = { concepts: REELS, simple: GEN.simple, nak: GEN.nak, yogas: GEN.yogas, rules: GEN.rules, formulas: GEN.forms };
+  DECKS.all = [...REELS, ...GEN.simple, ...GEN.nak, ...GEN.yogas, ...GEN.rules, ...GEN.forms];
+  let deck = localStorage.getItem('praveena.reels.deck') || 'simple';
+  if (!DECKS[deck]) deck = 'simple';
+  $('#rs-deck', wrap).replaceWith(Object.assign(segmented([['simple', `Predictive made simple (${GEN.simple.length})`], ['yogas', `Yogas made simple (${GEN.yogas.length})`], ['nak', `Nakshatras (${GEN.nak.length})`], ['concepts', `Concepts (${REELS.length})`], ['rules', `Every rule (${GEN.rules.length})`], ['formulas', `Formulas (${GEN.forms.length})`], ['all', `All (${DECKS.all.length})`]], deck, (v) => { deck = v; localStorage.setItem('praveena.reels.deck', v); }), { id: 'rs-deck' }));
   $('#rs-order', wrap).replaceWith(Object.assign(segmented([['shuffle', 'Shuffled'], ['seq', 'By subject']], order, (v) => { order = v; localStorage.setItem('praveena.reels.order', v); }), { id: 'rs-order' }));
   $('#rs-mood', wrap).replaceWith(Object.assign(segmented(MOODS.map(([k, n]) => [k, n]), mood, (v) => { mood = v; localStorage.setItem('praveena.reels.mood', v); }), { id: 'rs-mood' }));
   $('#rs-subj', wrap).replaceWith(Object.assign(segmented([['', 'All'], ...Object.entries(SUBJ).map(([k, v]) => [k, v[0]])], filter, (v) => { filter = v; localStorage.setItem('praveena.reels.subj', v); }), { id: 'rs-subj' }));
@@ -251,7 +360,7 @@ App.register('reels', (root) => {
       <div class="rtop"><span class="rchip">${SUBJ[r.s][0]}</span><span class="rcount">${i + 1} / ${list.length}</span></div>
       <p class="rdeva" aria-hidden="true">${SUBJ[r.s][2]}</p>
       <div class="rvis">${r.viz()}</div>
-      <h2 class="rtitle">${r.title}</h2><p class="rline">${r.line}</p>
+      <h2 class="rtitle">${r.title}</h2>${points(r.line)}
       <div class="rquiz" hidden><p class="rq">${r.q}</p><p class="ra">${r.a}</p></div>
       <div class="racts"><button class="ract rknow ${known[r.title] ? 'on' : ''}" type="button" aria-label="I know this" title="I know this">✓</button><button class="ract rask" type="button" aria-label="Quiz me" title="Quiz me">?</button></div>
     </div></article>`).join('');

@@ -208,6 +208,14 @@ const MORE = {
     ['Five karakatwas of Mercury.', 'Speech, intellect, business, writing and mathematics, maternal uncle (also skin, nerves, education).'],
     ['Which planet is Putrakaraka?', 'Jupiter.'],
   ],
+  'predictive-nakshatra': [
+    ['Which nakshatras form gandanta?', 'Ashlesha (end of Cancer), Jyeshtha (end of Scorpio) and Revati (end of Pisces) — where a water sign meets a fire sign.'],
+    ['Name the deity and symbol of Magha.', 'Pitris (ancestors); a throne.'],
+    ['Which nakshatras are Sthira (fixed)?', 'Rohini, Uttara Phalguni, Uttara Ashadha, Uttara Bhadrapada.'],
+    ['Which nakshatras are Ugra (fierce)?', 'Bharani, Magha, Purva Phalguni, Purva Ashadha, Purva Bhadrapada.'],
+    ['What are the pada syllables of Ashwini?', 'Chu, Che, Cho, La.'],
+    ['What is Abhijit, and where does it fall?', 'The 28th nakshatra, 276°40′–280°53′20″ (Capricorn 6°40′–10°53′20″); the most auspicious, used in muhurta.'],
+  ],
   'predictive-maitri': [
     ['Natural friends and enemies of Saturn?', 'Friends: Mercury, Venus. Neutral: Jupiter. Enemies: Sun, Moon, Mars.'],
     ['Which planet has no natural enemies?', 'The Moon.'],

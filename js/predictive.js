@@ -26,6 +26,7 @@ const SECTIONS = [
   { id: 'rashi', title: 'The twelve rashis', short: 'Rashis', sub: 'Pick a sign, or filter by element, modality, rising type and more. Body parts are those of the Kalapurusha.', exam: ['Dec 25 Q7-8, Dec 23 Q9, Jun 25 Q10'], render: rashi },
   { id: 'bhava', title: 'The twelve bhavas and their karakas', short: 'Bhavas', sub: 'Click a house in the chart. Use the groups to see kendras, trikonas, dusthanas and the rest.', exam: ['Jun 26 Q10, Jun 25 Q6-7, Dec 23 Q7, Dec 25 Q8d'], render: bhava },
   { id: 'graha', title: 'The nine grahas', short: 'Grahas', sub: 'Dignities, karakatwas and the natural friendships of each planet.', exam: ['Dec 25 Q10, Dec 23 Q10, Dec 24 Q7'], render: graha },
+  { id: 'nakshatra', title: 'The 27 nakshatras', short: 'Nakshatras', sub: 'Tap a nakshatra for its meaning, symbol, deity, nature, body part, naming syllables and the traits of people born in it (from the notes). Filter by nature.', exam: ['Syllabus Topic 6'], render: (b) => window.renderNakExplorer(b) },
   { id: 'maitri', title: 'Planetary relationships: Panchadha maitri', short: 'Panchadha maitri', sub: 'Natural friendship + temporary friendship = compound (five-fold) relationship.', exam: ['Dec 24 Q10, Dec 25 Q8b, Dec 23 Q6b'], render: maitri },
   { id: 'aspects', title: 'Aspects (drishti)', short: 'Aspects', sub: 'Every planet aspects the 7th. Mars adds 4 and 8, Jupiter 5 and 9, Saturn 3 and 10 (Rahu and Ketu 5 and 9).', exam: ['Dec 25 Q6e, Dec 23 Q6c'], render: aspects },
   { id: 'lagna', title: 'Lagna lab: yogakaraka, badhaka, maraka', short: 'Lagna lab', sub: 'Choose an ascendant and see its functional benefics and malefics — the source of many fill-in-the-blanks.', exam: ['Every Paper II Part 2'], render: lagnaLab },
@@ -67,7 +68,7 @@ function bhava(b) {
   let cur = 1, grp = null;
   const draw = () => {
     const hi = grp ? CLASS[grp] : [cur]; const by = {}; for (let h = 1; h <= 12; h++) by[h - 1] = [{ t: BHAVA[h - 1][0].split(' ')[0], col: hi.includes(h) ? '#e9b44c' : '#a9a9c4' }];
-    $('#bv-ch', box).innerHTML = northSVG(0, by, { clickable: true, highlightHouse: hi });
+    $('#bv-ch', box).innerHTML = chartSVG(0, by, { clickable: true, highlightHouse: hi });
     $$('#bv-ch .hot', box).forEach((g) => g.onclick = () => { cur = +g.dataset.house; grp = null; $$('#bv-c button', box).forEach((x) => x.setAttribute('aria-pressed', x.textContent === 'Single house')); draw(); });
     if (grp) { $('#bv-d', box).innerHTML = `<h3>${grp}</h3><p class="sk">Houses ${CLASS[grp].join(', ')}</p><p>${CLASS_NOTE[grp]}</p>`; return; }
     const [n, k, kar, body] = BHAVA[cur - 1]; const groups = Object.keys(CLASS).filter((g) => CLASS[g].includes(cur));
@@ -116,10 +117,10 @@ function aspects(b) {
   const box = el(`<div class="lab"><div class="controls"><label class="field">Planet<select id="as-p">${PORDER.map((p) => `<option>${p}</option>`).join('')}</select></label><label class="field">Placed in house<input type="number" id="as-h" value="1" min="1" max="12"></label></div>
     <div class="split even"><div id="as-ch"></div><div class="detail" id="as-d"></div></div></div>`);
   b.appendChild(box);
-  const centre = (h) => { const p = NORTH_HOUSES[h - 1]; return [p.reduce((a, q) => a + q[0], 0) / p.length, p.reduce((a, q) => a + q[1], 0) / p.length]; };
+  const centre = (h) => houseCenter(0, h);
   const upd = () => {
     const p = $('#as-p', box).value, h = +$('#as-h', box).value || 1; const asp = ASPECTS[p].map((n) => ((h + n - 2) % 12) + 1);
-    let svg = northSVG(0, { [h - 1]: [{ t: PL[p].a, col: PL[p].col }] }, { highlightHouse: asp });
+    let svg = chartSVG(0, { [h - 1]: [{ t: PL[p].a, col: PL[p].col }] }, { highlightHouse: asp });
     const [x0, y0] = centre(h); let arrows = `<defs><marker id="aa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e9b44c"/></marker></defs>`;
     asp.forEach((t, i) => { const [x1, y1] = centre(t); arrows += `<line x1="${x0}" y1="${y0}" x2="${x0 + (x1 - x0) * .86}" y2="${y0 + (y1 - y0) * .86}" stroke="#e9b44c" stroke-width="2" marker-end="url(#aa)" stroke-dasharray="300" stroke-dashoffset="${REDUCED ? 0 : 300}">${REDUCED ? '' : `<animate attributeName="stroke-dashoffset" from="300" to="0" dur=".6s" begin="${i * .15}s" fill="freeze"/>`}</line>`; });
     $('#as-ch', box).innerHTML = svg.replace('</svg>', arrows + '</svg>');
@@ -135,7 +136,7 @@ function lagnaLab(b) {
   const upd = () => {
     const ls = +$('select', box).value; const f = lagnaFacts(ls);
     const by = {}; for (let h = 0; h < 12; h++) by[(ls + h) % 12] = [{ t: SIGN_LORD[(ls + h) % 12].slice(0, 2), col: '#a9a9c4' }];
-    $('#ll-ch', box).innerHTML = northSVG(ls, by, { highlightHouse: [f.badhakaHouse, 2, 7] });
+    $('#ll-ch', box).innerHTML = chartSVG(ls, by, { highlightHouse: [f.badhakaHouse, 2, 7] });
     $('#ll-r', box).innerHTML = `<div><small>Lagna lord</small><b>${f.lord}</b></div><div><small>Yogakaraka</small><b>${f.yk || 'none'}</b></div><div><small>Badhaka (${ord(f.badhakaHouse)} house, ${SIGNS[f.badhakaSign].n})</small><b>${f.badhakaLord}</b></div><div><small>Marakas (2nd, 7th lords)</small><b>${[...new Set(f.marakas)].join(', ')}</b></div><div><small>8th lord</small><b>${f.eighth}</b></div><div><small>Lagna = 8th lord too?</small><b>${f.lord === f.eighth ? 'Yes' : 'No'}</b></div>`;
     $('#ll-t', box).innerHTML = PORDER.slice(0, 7).map((p, i) => `<tr><td style="color:${PL[p].col}">${PL[p].sym} ${p}</td><td>${housesOwned(ls, p).join(', ')}</td><td>${FUNC_TABLE[ls][i].split(' ').map((t) => `<span class="pill ${TAG[t][1]}">${TAG[t][0]}</span>`).join(' ')}</td></tr>`).join('');
   };
@@ -187,7 +188,7 @@ function yogas(b) {
   let list = YOGA_DEFS, i = 0;
   const show = () => {
     const y = list[i]; const by = {}; Object.entries(y.ex.pl).forEach(([p, s]) => (by[s] = by[s] || []).push({ t: PL[p].a, col: PL[p].col }));
-    $('#yg-ch', box).innerHTML = northSVG(y.ex.lag, by, { highlightHouse: y.ex.hl });
+    $('#yg-ch', box).innerHTML = chartSVG(y.ex.lag, by, { highlightHouse: y.ex.hl });
     $('#yg-d', box).innerHTML = `<div class="sk">${y.g}</div><h3>${y.n} yoga</h3><p><b>Rule:</b> ${y.rule}</p><p><b>Result:</b> ${y.res}</p><p class="small muted">Example chart: ${SIGNS[y.ex.lag].n} lagna; highlighted houses carry the yoga.</p>`;
     $('#yg-c', box).textContent = `${i + 1} of ${list.length}`;
   };

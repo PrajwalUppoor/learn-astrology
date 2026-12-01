@@ -168,8 +168,9 @@ const PRACTICE = {
     ['How is the karana number found?', '(Moon − Sun) ÷ 6°, quotient + 1. Karana 1 is Kimstughna; 2–57 cycle Bava…Vishti; 58–60 are Shakuni, Chatushpada, Naga.'],
   ],
   'math-dasha': [
-    ['Moon at Aries 0°00\'. Dasha balance?', 'Ashwini, lord Ketu, nothing traversed → full 7 years of Ketu.'],
-    ['Moon at Leo 20°. Dasha balance?', '140° is in Purva Phalguni (133°20\'–146°40\'), lord Venus; 6°40\' traversed = half → 20 × ½ = 10 years of Venus.'],
+    ['Moon at Aries 0°00\'. Dasha balance?', 'Ashwini, lord Ketu: (13°20\' − 0°) × 7 ÷ 13°20\' = full 7 years of Ketu.'],
+    ['Moon at Gemini 21°15\' (notes example). Dasha balance?', 'Punarvasu (80°–93°20\'), lord Jupiter. Pending = 93°20\' − 81°15\' = 12°05\' = 725\'. Balance = 725 × 16 ÷ 800 = 14.5 y = 14 y 6 m of Jupiter.'],
+    ['Moon at Leo 20°. Dasha balance?', '140° is in Purva Phalguni (133°20\'–146°40\'), lord Venus. Balance = (nakshatra end − Moon) × years ÷ 13°20\' = (146°40\' − 140°) × 20 ÷ 13°20\' = 6°40\' × 20 ÷ 13°20\' = 10 years of Venus.'],
     ['Length of Mercury antardasha in Saturn mahadasha?', '19 × 17 ÷ 120 = 2.692 y = 2 y 8 m 9 d.'],
     ['Which mahadasha follows Rahu?', 'Jupiter (Ketu, Venus, Sun, Moon, Mars, Rahu, Jupiter, Saturn, Mercury).'],
   ],

@@ -137,25 +137,32 @@ function dasha(b) {
     <div class="split even"><div><p class="lab-title" style="font-size:1rem">Working</p><ol class="steps" id="ds-steps"></ol></div><div><p class="lab-title" style="font-size:1rem">Mahadashas from birth</p><div class="tbl-wrap"><table><thead><tr><th>Lord</th><th>Years</th><th>From</th><th>To</th></tr></thead><tbody id="ds-md"></tbody></table></div></div></div>
     <p class="lab-title" style="font-size:1rem" id="ds-adh"></p><div class="tbl-wrap"><table><thead><tr><th>Antardasha</th><th>Length</th><th>From</th><th>To</th></tr></thead><tbody id="ds-ad"></tbody></table></div></div>`);
   b.appendChild(box);
-  const presets = [['Jun 2024 (Moon Lib 21°12\')', 201.2, '2022-09-01', '2024-06-15'], ['Jun 2026 (Moon Cnc 10°15\')', 100.25, '', ''], ['Dec 2024 (232°)', 232, '', ''], ['Dec 2024 (341°)', 341, '', ''], ['Dec 2023 (Moon Pis 4°38\')', 334 + 38 / 60, '', '2025-06-15'], ['Jun 2026 Q2 (Moon Gem 4°07\')', 64 + 7 / 60, '2001-08-15', '2026-06-15']];
+  const presets = [['Notes example (Gem 21°15\', 24 Dec 2018)', 81.25, '2018-12-24', '2033-01-01'], ['Jun 2024 (Moon Lib 21°12\')', 201.2, '2022-09-01', '2024-06-15'], ['Jun 2026 (Moon Cnc 10°15\')', 100.25, '', ''], ['Dec 2024 (232°)', 232, '', ''], ['Dec 2024 (341°)', 341, '', ''], ['Dec 2023 (Moon Pis 4°38\')', 334 + 38 / 60, '', '2025-06-15'], ['Jun 2026 Q2 (Moon Gem 4°07\')', 64 + 7 / 60, '2001-08-15', '2026-06-15']];
   presets.forEach(([n, v, d, q]) => { const bt = el(`<button class="btn ghost" type="button">${n}</button>`); bt.onclick = () => { $('#ds-abs', box).value = v; if (d) $('#ds-dob', box).value = d; if (q) $('#ds-q', box).value = q; upd(); }; $('#ds-pre', box).appendChild(bt); });
-  const YD = 365.25 * 86400000; const addY = (d, y) => new Date(d.getTime() + y * YD); const fd = (d) => d.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
-  const ymd = (y) => { const Y = Math.floor(y + 1e-9); const mf = (y - Y) * 12; const M = Math.floor(mf + 1e-9); const D = Math.round((mf - M) * 30); return `${Y}y ${M}m ${D}d`; };
+  // Notes convention: a dasha year = 12 months of 30 days (360 days); dates are advanced by years, months and days.
+  const parts = (y) => { const Y = Math.floor(y + 1e-9); const mf = (y - Y) * 12; const M = Math.floor(mf + 1e-9); const D = Math.round((mf - M) * 30); return [Y, M, D]; };
+  const ymd = (y) => { const [Y, M, D] = parts(y); return `${Y}y ${M}m ${D}d`; };
+  const addY = (d, y) => { const neg = y < 0; const [Y, M, D] = parts(Math.abs(y)); const k = neg ? -1 : 1; const r = new Date(d.getTime()); r.setUTCFullYear(r.getUTCFullYear() + k * Y); r.setUTCMonth(r.getUTCMonth() + k * M); r.setUTCDate(r.getUTCDate() + k * D); return r; };
+  const dayBefore = (d) => new Date(d.getTime() - 86400000);
+  const fd = (d) => d.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const YD = 365.25 * 86400000;
   const upd = () => {
     const abs = $('#ds-abs', box).value; const l = abs !== '' ? norm(+abs) : readLon($('#ds-m', box)); const n = nakOf(l); const lord = n.lord; const Y = PL[lord].dasha;
-    const done = norm(l) - n.start, left = NAKSPAN - done, bal = left / NAKSPAN * Y;
-    const dob = new Date($('#ds-dob', box).value || '2000-01-01'); const q = new Date($('#ds-q', box).value || Date.now());
-    const i0 = DASHA_ORDER.indexOf(lord); const mds = []; let start = addY(dob, -(Y - bal));
-    for (let k = 0; k < 10; k++) { const L = DASHA_ORDER[(i0 + k) % 9]; const end = addY(start, PL[L].dasha); mds.push({ L, start, end, y: PL[L].dasha }); start = end; }
+    const nEnd = n.start + NAKSPAN, done = norm(l) - n.start, left = nEnd - norm(l), bal = left * Y / NAKSPAN;
+    const dob = new Date(($('#ds-dob', box).value || '2000-01-01') + 'T00:00:00Z'); const q = new Date(($('#ds-q', box).value || new Date().toISOString().slice(0, 10)) + 'T00:00:00Z');
+    const i0 = DASHA_ORDER.indexOf(lord); const mds = [];
+    const end0 = addY(dob, bal); mds.push({ L: lord, start: dob, theo: addY(end0, -Y), end: end0, y: Y });
+    for (let k = 1; k < 10; k++) { const L = DASHA_ORDER[(i0 + k) % 9]; const st = mds[k - 1].end; mds.push({ L, start: st, theo: st, end: addY(st, PL[L].dasha), y: PL[L].dasha }); }
     const cur = mds.find((m) => q >= m.start && q < m.end) || mds[0];
-    const ads = []; let as = cur.start; const ci = DASHA_ORDER.indexOf(cur.L);
-    for (let k = 0; k < 9; k++) { const A = DASHA_ORDER[(ci + k) % 9]; const len = cur.y * PL[A].dasha / 120; const ae = addY(as, len); ads.push({ A, as, ae, len }); as = ae; }
+    const ads = []; let cum = 0; const ci = DASHA_ORDER.indexOf(cur.L);
+    for (let k = 0; k < 9; k++) { const A = DASHA_ORDER[(ci + k) % 9]; const len = cur.y * PL[A].dasha / 120; const as = addY(cur.theo, cum); cum += len; ads.push({ A, as, ae: addY(cur.theo, cum), len }); }
     const curA = ads.find((a) => q >= a.as && q < a.ae);
     $('#ds-read', box).innerHTML = `<div><small>Moon's nakshatra</small><b>${n.n} (${n.pada})</b></div><div><small>Dasha at birth</small><b>${lord} — ${Y} y</b></div><div><small>Balance at birth</small><b>${ymd(bal)}</b></div><div><small>On ${fd(q)}</small><b>${cur.L} / ${curA ? curA.A : '—'}</b></div>`;
-    $('#ds-steps', box).innerHTML = `<li>Moon = ${fmtLon(l)} = ${dms(l)} → ${n.n} (${ord(n.i + 1)} nakshatra), lord <b>${lord}</b> (${Y} years).</li><li>${n.n} starts at ${dms(n.start)}. Traversed = ${dms(l)} − ${dms(n.start)} = <b>${dms(done)}</b>.</li><li>Remaining = 13°20' − ${dms(done)} = <b>${dms(left)}</b>.</li><li>Balance = remaining ÷ 13°20' × ${Y} = ${(left / NAKSPAN).toFixed(4)} × ${Y} = <b>${bal.toFixed(4)} years = ${ymd(bal)}</b>.</li><li>Order: Ketu 7, Venus 20, Sun 6, Moon 10, Mars 7, Rahu 18, Jupiter 16, Saturn 19, Mercury 17 = 120 years. Antardasha = MD years × AD years ÷ 120.</li>`;
-    $('#ds-md', box).innerHTML = mds.slice(0, 9).map((m, k) => `<tr class="${m === cur ? 't-gold' : ''}"><td style="color:${PL[m.L].col}">${m.L}</td><td>${k === 0 ? ymd(bal) + ' (bal.)' : m.y}</td><td>${fd(k === 0 ? dob : m.start)}</td><td>${fd(m.end)}</td></tr>`).join('');
+    const mins = (x) => Math.round(x * 60);
+    $('#ds-steps', box).innerHTML = `<li>Moon = ${fmtLon(l)} = ${dms(l)} → ${n.n} (${ord(n.i + 1)} nakshatra, ${dms(n.start)} to ${dms(nEnd)}), lord <b>${lord}</b> = ${Y} years.</li><li>Pending transit = nakshatra end − Moon = ${dms(nEnd)} − ${dms(l)} = <b>${dms(left)}</b> = ${mins(left)}′ (traversed ${dms(done)}).</li><li>Balance = (nakshatra end − Moon) × dasha years ÷ 13°20′ = ${mins(left)}′ × ${Y} ÷ 800′ = <b>${bal.toFixed(4)} years</b>.</li><li>Convert as in the notes (12 months of 30 days): ${bal.toFixed(4)} y → <b>${ymd(bal)}</b>. Add it to the date of birth: the ${lord} dasha runs until ${fd(dayBefore(end0))}, and the next dasha begins on ${fd(end0)}.</li><li>Antardasha = MD years × AD years ÷ 120, starting with the MD lord. Order: Ketu 7, Venus 20, Sun 6, Moon 10, Mars 7, Rahu 18, Jupiter 16, Saturn 19, Mercury 17 = 120.</li>`;
+    $('#ds-md', box).innerHTML = mds.slice(0, 9).map((m, k) => `<tr class="${m === cur ? 't-gold' : ''}"><td style="color:${PL[m.L].col}">${m.L}</td><td>${k === 0 ? ymd(bal) + ' (bal.)' : m.y}</td><td>${fd(m.start)}</td><td>${fd(dayBefore(m.end))}</td></tr>`).join('');
     $('#ds-adh', box).textContent = `Antardashas in ${cur.L} mahadasha`;
-    $('#ds-ad', box).innerHTML = ads.map((a) => `<tr class="${a === curA ? 't-gold' : ''}"><td style="color:${PL[a.A].col}">${cur.L} / ${a.A}</td><td>${ymd(a.len)}</td><td>${fd(a.as)}</td><td>${fd(a.ae)}</td></tr>`).join('');
+    $('#ds-ad', box).innerHTML = ads.map((a) => `<tr class="${a === curA ? 't-gold' : ''}"><td style="color:${PL[a.A].col}">${cur.L} / ${a.A}</td><td>${ymd(a.len)}</td><td>${fd(a.as)}</td><td>${fd(dayBefore(a.ae))}</td></tr>`).join('');
     // bar
     const t0 = dob.getTime(), span = 120 * YD; const X = (d) => 10 + Math.max(0, Math.min(1, (d.getTime() - t0) / span)) * 780; let s = '';
     mds.forEach((m) => { const x1 = X(m.start < dob ? dob : m.start), x2 = X(m.end); if (x2 <= x1) return; s += `<rect class="ds-seg" x="${x1}" y="20" width="0" data-w="${x2 - x1}" height="34" fill="${PL[m.L].col}" opacity="${m === cur ? .95 : .55}" stroke="#121938"/>${x2 - x1 > 34 ? `<text x="${(x1 + x2) / 2}" y="42" text-anchor="middle" font-size="12" font-weight="600" fill="#121938" font-family="Hanken Grotesk">${PL[m.L].a}</text>` : ''}`; });

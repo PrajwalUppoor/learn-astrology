@@ -1,0 +1,8 @@
+{
+  "name": "praveena-jyotish-study-lab",
+  "private": true,
+  "description": "Static study site for the ICAS Jyotish Praveena exams",
+  "scripts": {
+    "test": "node tests/run.js"
+  }
+}

@@ -301,6 +301,8 @@ function ruleReels() {
   return { rules, forms, nak, yogas, simple, vargas };
 }
 
+/* read-only hook for the content tests in tests/ */
+window.__reelData = () => ({ concepts: REELS, ...ruleReels(), V, southGrid });
 App.sectionCounts = App.sectionCounts || {};
 App.register('reels', (root) => {
   root.innerHTML = '';

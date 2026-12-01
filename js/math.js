@@ -205,29 +205,25 @@ function vargas(b) {
 }
 
 function vrules(b) {
-  const keys = Object.keys(VARGAS).filter((k) => k !== 'D1'); let v = 'D2', row = 0, deg = 7.5, playing = null;
+  const keys = Object.keys(VARGAS).filter((k) => k !== 'D1'); let v = 'D2', row = 0, deg = 7.5, manual = false;
   const box = el(`<div class="lab"><div class="controls" id="vr-v"></div><div class="controls" id="vr-row"></div>
     <div class="split"><div id="vr-svg" style="max-width:460px"></div><div><ol class="steps" id="vr-rules"></ol>
     <div class="range-row"><span>Degree in the sign</span><input type="range" id="vr-d" min="0" max="29.99" step="0.01" value="7.5" aria-label="Degree within the sign"><output id="vr-do"></output></div>
-    <div class="readout" id="vr-read"></div><div class="controls"><button class="btn ghost" id="vr-play" type="button">Step through every part</button></div></div></div></div>`);
+    <div class="readout" id="vr-read"></div><div class="controls"><button class="btn ghost" id="vr-play" type="button">Play the counting again</button></div></div></div></div>`);
   b.appendChild(box);
   const dIn = $('#vr-d', box);
-  const rowsBar = () => { const rows = VEXAMPLE_ROWS(v); if (row >= rows.length) row = 0; const host = $('#vr-row', box); host.innerHTML = '<span class="small muted">Example sign:</span>'; host.appendChild(segmented(rows.map(([s, lab], i) => [String(i), lab]), String(row), (x) => { row = +x; draw(); })); };
+  const rowsBar = () => { const rows = VEXAMPLE_ROWS(v); if (row >= rows.length) row = 0; const host = $('#vr-row', box); host.innerHTML = '<span class="small muted">Example sign:</span>'; host.appendChild(segmented(rows.map(([s, lab], i) => [String(i), lab]), String(row), (x) => { row = +x; manual = false; draw(); })); };
   function draw() {
     const rows = VEXAMPLE_ROWS(v); const [s, lab] = rows[row]; const parts = vparts(v, s); deg = +dIn.value;
     const pi = Math.max(0, parts.findIndex(([a, b2]) => deg >= a && deg < b2)); const l = s * 30 + deg; const t = VARGAS[v].f(l);
-    $('#vr-svg', box).innerHTML = vargaGridSVG(v, s, { label: lab, pick: pi });
+    $('#vr-svg', box).innerHTML = vargaGridSVG(v, s, manual ? { pick: pi } : {});
     $('#vr-rules', box).innerHTML = VSIMPLE[v].map((x) => `<li>${x}</li>`).join('');
     $('#vr-do', box).textContent = dms(deg);
     $('#vr-read', box).innerHTML = `<div><small>Position</small><b>${fmtLon(l)}</b></div><div><small>Part</small><b>${pi + 1} of ${parts.length} (${dms(parts[pi][0])}–${dms(parts[pi][1])})</b></div><div><small>Goes to</small><b>${SIGNS[t].n}</b></div><div style="grid-column:1/-1"><small>Rule applied</small>${VARGAS[v].how(l)}</div>`;
   }
-  $('#vr-v', box).appendChild(segmented(keys.map((k) => [k, k]), v, (k) => { v = k; rowsBar(); draw(); }));
-  dIn.oninput = draw;
-  $('#vr-play', box).onclick = (e) => {
-    if (playing) { clearInterval(playing); playing = null; e.target.textContent = 'Step through every part'; return; }
-    e.target.textContent = 'Stop'; const parts = vparts(v, VEXAMPLE_ROWS(v)[row][0]); let i = 0;
-    playing = setInterval(() => { if (!document.body.contains(box)) { clearInterval(playing); return; } const [a, b2] = parts[i % parts.length]; dIn.value = (a + b2) / 2; draw(); i++; }, parts.length > 20 ? 260 : 700);
-  };
+  $('#vr-v', box).appendChild(segmented(keys.map((k) => [k, k]), v, (k) => { v = k; manual = false; rowsBar(); draw(); }));
+  dIn.oninput = () => { manual = true; draw(); };
+  $('#vr-play', box).onclick = () => { manual = false; draw(); };
   rowsBar(); draw();
 }
 

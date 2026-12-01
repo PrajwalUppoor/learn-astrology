@@ -164,32 +164,74 @@ function vparts(v, s) {
   const N = +v.slice(1); return Array.from({ length: N }, (_, i) => [i * 30 / N, (i + 1) * 30 / N]);
 }
 /* South Indian chart showing where every part of sign s goes; opts.pick = highlighted part index */
-function vargaGridSVG(v, s, opts = {}) {
-  const parts = vparts(v, s); const N = parts.length; const map = {};
-  parts.forEach(([a, b], i) => { const t = VARGAS[v].f(s * 30 + (a + b) / 2); (map[t] = map[t] || []).push(i + 1); });
-  const pickT = opts.pick !== undefined ? VARGAS[v].f(s * 30 + (parts[opts.pick][0] + parts[opts.pick][1]) / 2) : null;
-  const anim = opts.anim ? (d) => ` class="a-pop" style="--d:${d}s"` : () => '';
-  let g = '';
-  for (let sg = 0; sg < 12; sg++) {
-    const [x, y] = SOUTH_POS[sg]; const X = x * 100, Y = y * 100; const lst = map[sg]; const src = sg === s;
-    g += `<rect x="${X}" y="${Y}" width="100" height="100" fill="rgba(18,25,56,.6)" stroke="rgba(233,180,76,.45)"/>`;
-    if (lst) { const d0 = 0.25 + Math.min(lst[0] - 1, 14) * 0.12; g += `<rect x="${X + 2}" y="${Y + 2}" width="96" height="96" rx="4" fill="${PL[SIGN_LORD[sg]].col}" fill-opacity="${pickT === null ? .3 : sg === pickT ? .75 : .12}"${anim(d0)}/>`;
-      const txt = lst.length <= 3 ? lst.join(', ') : `${lst.slice(0, 2).join(', ')} …`; g += `<text x="${X + 50}" y="${Y + 58}" text-anchor="middle" font-size="${txt.length > 8 ? 15 : 20}" font-weight="700" fill="#fff" font-family="Hanken Grotesk"${anim(d0 + .1)}>${txt}</text>`;
-      if (lst.length > 3) g += `<text x="${X + 50}" y="${Y + 80}" text-anchor="middle" font-size="12" fill="#dfe3f5" font-family="Hanken Grotesk"${anim(d0 + .1)}>${lst.length} parts</text>`; }
-    if (src) g += `<rect x="${X + 3}" y="${Y + 3}" width="94" height="94" fill="none" stroke="#e9b44c" stroke-width="4" stroke-dasharray="8 5"/>`;
-    g += `<text x="${X + 7}" y="${Y + 17}" font-size="13" fill="${src ? '#e9b44c' : '#b9bdd8'}" font-family="Hanken Grotesk" font-weight="${src ? 700 : 400}">${SIGNS[sg].n.slice(0, 3)}</text>`;
-  }
-  /* centre: the source sign cut into its parts */
-  g += `<rect x="100" y="100" width="200" height="200" fill="rgba(11,15,36,.6)" stroke="rgba(233,180,76,.45)"/>`;
-  g += `<text x="200" y="132" text-anchor="middle" font-size="19" fill="#e9b44c" font-family="Tiro Devanagari Sanskrit">${v} ${VARGAS[v].name}</text><text x="200" y="154" text-anchor="middle" font-size="13" fill="#ece5d2" font-family="Hanken Grotesk">${opts.label || SIGNS[s].n} split into ${N}</text>`;
-  const bx = 112, bw = 176; parts.forEach(([a, b], i) => { const t = VARGAS[v].f(s * 30 + (a + b) / 2); const x1 = bx + a / 30 * bw, w = (b - a) / 30 * bw; const on = opts.pick === i;
-    g += `<rect x="${x1}" y="172" width="${Math.max(0.6, w - (N > 30 ? 0.3 : 1))}" height="${on ? 40 : 32}" rx="${N > 20 ? 0 : 2}" fill="${PL[SIGN_LORD[t]].col}" fill-opacity="${opts.pick === undefined || on ? .9 : .35}"${anim(0.15 + Math.min(i, 14) * 0.08)}/>`;
-    if (N <= 12) g += `<text x="${x1 + w / 2}" y="193" text-anchor="middle" font-size="${N > 9 ? 9.5 : 12}" font-weight="700" fill="#121938" font-family="Hanken Grotesk"${anim(0.2 + i * 0.08)}>${i + 1}</text>`; });
-  g += `<text x="${bx}" y="228" font-size="11" fill="#a9a9c4" font-family="Hanken Grotesk">0°</text><text x="${bx + bw}" y="228" text-anchor="end" font-size="11" fill="#a9a9c4" font-family="Hanken Grotesk">30°</text>`;
-  g += `<text x="200" y="252" text-anchor="middle" font-size="12" fill="#cfd3ea" font-family="Hanken Grotesk">${v === 'D30' ? 'parts of 5, 5, 8, 7, 5°' : `each part ${dms(30 / N, N > 12).replace(/'00"$/, "'").replace(/°00'$/, '°')}`}</text>`;
-  g += `<text x="200" y="274" text-anchor="middle" font-size="11" fill="#a9a9c4" font-family="Hanken Grotesk">numbers in boxes = part numbers</text>`;
-  return `<svg viewBox="0 0 400 400" role="img" aria-label="${v} rule on a South Indian chart">${g}</svg>`;
+/* ---- the rule for one sign, in the notes' own words ---- */
+const V_MOD = ['D9', 'D16', 'D20', 'D45'], V_OE = ['D2', 'D7', 'D10', 'D24', 'D30', 'D40'], V_ABS = ['D16', 'D20', 'D24', 'D27', 'D40', 'D45'];
+function vargaPlan(v, s) {
+  const parts = vparts(v, s);
+  const tag = V_MOD.includes(v) ? ['Chara', 'Sthira', 'Dviswabhava'][s % 3] : V_OE.includes(v) ? (isOdd(s) ? 'Odd' : 'Even') : v === 'D27' ? ['Fire', 'Earth', 'Air', 'Water'][s % 4] : 'Any sign';
+  const tagLong = V_MOD.includes(v) ? ['Chara (movable)', 'Sthira (fixed)', 'Dviswabhava (dual)'][s % 3] : tag === 'Any sign' ? 'every sign' : `${tag} sign`;
+  const steps = parts.map(([a, b], i) => { const t = VARGAS[v].f(s * 30 + (a + b) / 2);
+    const lab = v === 'D2' ? (t === 4 ? 'Sun' : 'Moon') : v === 'D3' ? ['Same', '5th', '9th'][i] : v === 'D4' ? ['Same', '4th', '7th', '10th'][i] : v === 'D30' ? SIGN_LORD[t] : `Part ${i + 1}`;
+    return { i, a, b, t, lab }; });
+  const start = steps[0].t, rel = ((start - s + 12) % 12) + 1;
+  const counting = !['D2', 'D3', 'D4', 'D30'].includes(v);
+  const rule = v === 'D2' ? (isOdd(s) ? ['1st half → Sun (Leo)', '2nd half → Moon (Cancer)'] : ['1st half → Moon (Cancer)', '2nd half → Sun (Leo)'])
+    : v === 'D3' ? ['Same sign, then the 5th,', 'then the 9th'] : v === 'D4' ? ['Same sign, then the 4th,', 'the 7th and the 10th']
+    : v === 'D30' ? (isOdd(s) ? ['Mars, Saturn, Jupiter,', 'Mercury, Venus (5-5-8-7-5°)'] : ['Venus, Mercury, Jupiter,', 'Saturn, Mars (5-7-8-5-5°)'])
+    : [tag === 'Any sign' ? 'Start from the same sign' : `${tag} → start ${V_ABS.includes(v) ? `from ${SIGNS[start].n}` : rel === 1 ? 'from the same sign' : `from the ${ord(rel)} sign`}`, 'then count one sign per part'];
+  return { parts, tag, tagLong, steps, start, rel, counting, rule, N: parts.length };
 }
+/* South Indian chart for one sign's rule; animated by the shared varga animator */
+function vargaGridSVG(v, s, opts = {}) {
+  const P = vargaPlan(v, s); const cen = (sg) => { const [x, y] = SOUTH_POS[sg]; return [x * 100 + 50, y * 100 + 50]; };
+  let g = `<defs><marker id="va${v}${s}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e9b44c"/></marker></defs>`;
+  for (let sg = 0; sg < 12; sg++) {
+    const [x, y] = SOUTH_POS[sg]; const X = x * 100, Y = y * 100; const src = sg === s, st = P.counting && sg === P.start;
+    g += `<rect x="${X}" y="${Y}" width="100" height="100" fill="rgba(18,25,56,.6)" stroke="rgba(233,180,76,.45)"/>`;
+    g += `<rect class="vfill" data-s="${sg}" x="${X + 2}" y="${Y + 2}" width="96" height="96" rx="5" fill="${PL[SIGN_LORD[sg]].col}" fill-opacity="0"/>`;
+    if (st) g += `<rect x="${X + 6}" y="${Y + 6}" width="88" height="88" rx="6" fill="none" stroke="#e9b44c" stroke-width="3"/><text x="${X + 50}" y="${Y + 92}" text-anchor="middle" font-size="12" font-weight="700" fill="#e9b44c" font-family="Hanken Grotesk">START</text>`;
+    if (src) g += `<rect x="${X + 3}" y="${Y + 3}" width="94" height="94" fill="none" stroke="#ece5d2" stroke-width="3" stroke-dasharray="8 5"/><text x="${X + 50}" y="${Y + (st ? 76 : 92)}" text-anchor="middle" font-size="12" font-weight="700" fill="#ece5d2" font-family="Hanken Grotesk">${P.tag}</text>`;
+    g += `<text x="${X + 7}" y="${Y + 17}" font-size="13" fill="${src ? '#fff' : '#b9bdd8'}" font-weight="${src ? 700 : 400}" font-family="Hanken Grotesk">${SIGNS[sg].n.slice(0, 3)}</text>`;
+    g += `<text class="vlab" data-s="${sg}" x="${X + 50}" y="${Y + 56}" text-anchor="middle" font-size="17" font-weight="700" fill="#fff" font-family="Hanken Grotesk"></text>`;
+  }
+  if (P.counting && P.start !== s) { const [x1, y1] = cen(s), [x2, y2] = cen(P.start); const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy); const mx = (x1 + x2) / 2 - dy * 0.18, my = (y1 + y2) / 2 + dx * 0.18;
+    g += `<path d="M${x1 + dx / len * 30} ${y1 + dy / len * 30} Q${mx} ${my} ${x2 - dx / len * 34} ${y2 - dy / len * 34}" fill="none" stroke="#e9b44c" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#va${v}${s})"/>`; }
+  g += `<rect x="100" y="100" width="200" height="200" fill="rgba(11,15,36,.78)" stroke="rgba(233,180,76,.45)"/>`;
+  g += `<text x="200" y="126" text-anchor="middle" font-size="18" fill="#e9b44c" font-family="Tiro Devanagari Sanskrit">${v} ${VARGAS[v].name}</text>`;
+  g += `<text x="200" y="148" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" font-family="Hanken Grotesk">${SIGNS[s].n}: ${P.tagLong}</text>`;
+  g += P.rule.map((r, i) => `<text x="200" y="${168 + i * 16}" text-anchor="middle" font-size="12" fill="#cfd3ea" font-family="Hanken Grotesk">${r}</text>`).join('');
+  const bx = 112, bw = 176; P.parts.forEach(([a, b], i) => { const t = P.steps[i].t; g += `<rect class="vbar" data-i="${i}" x="${bx + a / 30 * bw}" y="208" width="${Math.max(0.6, (b - a) / 30 * bw - (P.N > 30 ? 0.2 : 1))}" height="22" rx="${P.N > 20 ? 0 : 2}" fill="${PL[SIGN_LORD[t]].col}" fill-opacity=".3"/>`; });
+  g += `<text x="${bx}" y="244" font-size="10" fill="#a9a9c4" font-family="Hanken Grotesk">0°</text><text x="${bx + bw}" y="244" text-anchor="end" font-size="10" fill="#a9a9c4" font-family="Hanken Grotesk">30°</text>`;
+  g += `<text class="vcap" x="200" y="266" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" font-family="Hanken Grotesk"></text><text class="vcap2" x="200" y="284" text-anchor="middle" font-size="11" fill="#a9a9c4" font-family="Hanken Grotesk"></text>`;
+  const attrs = `data-v="${v}" data-s="${s}" data-ms="${opts.ms || (P.N > 12 ? 140 : 650)}"${opts.pick !== undefined ? ` data-paused="1" data-pick="${opts.pick}"` : ''}`;
+  return `<svg class="vanim" ${attrs} viewBox="0 0 400 400" role="img" aria-label="${v} rule for ${SIGNS[s].n}">${g}</svg>`;
+}
+/* one shared animator: walks every visible varga chart through its parts */
+function vargaRender(svg, k) {
+  const P = svg._plan || (svg._plan = vargaPlan(svg.dataset.v, +svg.dataset.s)); const N = P.N; const fin = k >= N;
+  const seen = new Set(), labels = {};
+  P.steps.forEach((st, i) => { if (i < k || fin) { seen.add(st.t); if (!P.counting) labels[st.t] = st.lab; } });
+  if (fin && P.counting) labels[P.start] = 'Part 1';
+  const curT = fin ? null : P.steps[k].t; if (!fin) labels[curT] = P.steps[k].lab;
+  svg.querySelectorAll('.vfill').forEach((r) => { const sg = +r.dataset.s; const cur = sg === curT; r.setAttribute('fill', cur ? '#e9b44c' : PL[SIGN_LORD[sg]].col); r.setAttribute('fill-opacity', cur ? .92 : seen.has(sg) ? (fin && !P.counting ? .5 : .22) : 0); });
+  svg.querySelectorAll('.vlab').forEach((t) => { const sg = +t.dataset.s; t.textContent = labels[sg] || ''; t.setAttribute('fill', sg === curT ? '#121938' : '#fff'); t.setAttribute('font-size', (labels[sg] || '').length > 6 ? 14 : 17); });
+  svg.querySelectorAll('.vbar').forEach((r) => { const i = +r.dataset.i; r.setAttribute('fill-opacity', i === k ? .95 : (i < k || fin) ? .55 : .2); r.setAttribute('height', i === k ? 28 : 22); r.setAttribute('y', i === k ? 205 : 208); });
+  const cap = svg.querySelector('.vcap'), cap2 = svg.querySelector('.vcap2');
+  if (fin) { cap.textContent = P.counting ? `All ${N} parts counted` : 'All parts placed'; cap2.textContent = P.counting && N > 12 ? `${Math.ceil(N / 12)} rounds of the zodiac` : ''; }
+  else { const st = P.steps[k]; cap.textContent = `${P.counting ? `Part ${k + 1}` : st.lab} → ${SIGNS[st.t].n}`; cap2.textContent = `${dms(st.a)} to ${dms(st.b)}${P.counting && N > 12 ? ` · round ${Math.floor(k / 12) + 1}` : ''}`; }
+}
+if (typeof document !== 'undefined' && document.querySelectorAll) setInterval(() => {
+  const now = performance.now();
+  document.querySelectorAll('svg.vanim').forEach((svg) => {
+    const vis = svg.getBoundingClientRect().height > 0;
+    if (!vis) { svg._t0 = null; return; }
+    if (svg.dataset.paused === '1') { const k = +svg.dataset.pick; if (svg._k !== k) { svg._k = k; vargaRender(svg, k); } return; }
+    if (!svg._t0) svg._t0 = now;
+    const P = svg._plan || (svg._plan = vargaPlan(svg.dataset.v, +svg.dataset.s)); const ms = +svg.dataset.ms;
+    const k = REDUCED ? P.N : Math.min(P.N, Math.floor((now - svg._t0) / ms) % (P.N + Math.ceil(2200 / ms)));
+    if (svg._k !== k) { svg._k = k; vargaRender(svg, k); }
+  });
+}, 60);
 
 /* ---------------- exam charts (from past papers) ---------------- */
 const P = (sign, d, m) => sign * 30 + d + m / 60;

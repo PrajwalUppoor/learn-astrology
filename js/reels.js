@@ -153,7 +153,7 @@ const REELS = [
 
 /* ---------- rule reels generated from the notes-based data tables ---------- */
 V.chart = (lag, by, hl) => `<div class="rchart">${southSVG(lag, by, { highlightHouse: hl })}</div>`;
-V.vgrid = (v) => { const rows = VEXAMPLE_ROWS(v); return `<div class="vgrid" data-phases="${rows.length}" data-phase="0">${rows.map(([sg, lab], k) => `<div class="vph" data-p="${k}">${vargaGridSVG(v, sg, { label: lab, anim: true })}</div>`).join('')}</div>`; };
+V.vgrid = (v) => { const rows = VEXAMPLE_ROWS(v); return `<div class="vgrid" data-phases="${rows.length}" data-phase="0">${rows.map(([sg, lab], k) => `<div class="vph" data-p="${k}">${vargaGridSVG(v, sg, { ms: Math.max(45, Math.min(650, 2800 / vparts(v, sg).length)) })}</div>`).join('')}</div>`; };
 V.north = (marks, lag, centre) => svg(southGrid(marks, lag === undefined ? 0 : lag, centre));
 /* 27-nakshatra ring with highlighted segments: segs = [[index, colour], …] */
 V.nak = (segs, c1, c2) => { let s = '';

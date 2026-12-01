@@ -208,7 +208,11 @@ function detectYogas(c) {
   const kind = (arr) => { const b = arr.filter((p) => NAT_BENEFIC.includes(p)), m = arr.filter((p) => !NAT_BENEFIC.includes(p)); return { good: m.length === 0, t: b.length && m.length ? `mixed — benefic: ${b.join(', ')}; malefic: ${m.join(', ')}` : b.length ? `benefic: ${b.join(', ')}` : `malefic: ${m.join(', ')}` }; };
   if (v2.length && v12.length) { const k = kind([...v2, ...v12]); out.push({ n: `Ubhayachari yoga (${k.t})`, good: k.good, why: `${v2.join(', ')} in 2nd and ${v12.join(', ')} in 12th from Sun. Any planet except the Moon forms it (BPHS); Rahu and Ketu excluded (Saravali). Benefics give good results, malefics adverse.` }); }
   else if (v2.length) { const k = kind(v2); out.push({ n: `Vesi yoga (${k.t})`, good: k.good, why: `${v2.join(', ')} in 2nd from Sun (Moon, Rahu, Ketu excluded). ${k.good ? 'Benefic Vesi: good results.' : 'A malefic in the 2nd gives the adverse kind.'}` }); }
-  else if (v12.length) { const k = kind(v12); out.push({ n: `Vasi (Vosi) yoga (${k.t})`, good: k.good, why: `${v12.join(', ')} in 12th from Sun (Moon, Rahu, Ketu excluded). ${k.good ? 'Benefic Vasi: good results.' : 'A malefic in the 12th gives the adverse kind.'}` }); }
+  else if (v12.length) {
+    const ben = v12.filter((p) => NAT_BENEFIC.includes(p));
+    if (ben.length) out.push({ n: `Vosi (Vasi) yoga (benefic: ${ben.join(', ')})`, good: true, why: `${ben.join(', ')} in 12th from Sun. ICAS notes: Vosi needs a benefic planet (not Moon, Rahu, Ketu) in the 12th from the Sun.` });
+    else out.push({ n: 'No Vosi yoga (notes)', good: false, why: `Only ${v12.join(', ')} in 12th from Sun. The notes require a benefic for Vosi; BPHS would count this as an adverse (malefic) Vasi.` });
+  }
   const jm = fromSign(m, S('Jupiter'));
   if ([1, 4, 7, 10].includes(jm)) out.push({ n: 'Gajakesari yoga', good: true, why: `Jupiter is ${ord(jm)} from Moon (kendra).` });
   if ([6, 8, 12].includes(fromSign(S('Jupiter'), m))) out.push({ n: 'Shakata yoga', good: false, why: `Moon is ${ord(fromSign(S('Jupiter'), m))} from Jupiter.` });

@@ -526,3 +526,7 @@ html{-webkit-tap-highlight-color:transparent}
 @media (prefers-reduced-motion: reduce){.reel .a-pop{opacity:1}.reel .a-draw{stroke-dashoffset:0}}
 
 [hidden]{display:none!important}
+
+.rformula.long p{font-size:1.02rem;line-height:1.6}
+.rchart{width:100%;max-width:300px}
+.rchart svg{background:none!important}

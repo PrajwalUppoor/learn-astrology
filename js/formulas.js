@@ -52,7 +52,7 @@ const FORMULAS = [
   { g: 'pred', t: 'House groups', f: 'Kendra 1 4 7 10 · Trikona 1 5 9 · Panaphara 2 5 8 11 · Apoklima 3 6 9 12 · Dusthana 6 8 12 · Upachaya 3 6 10 11 · Trishadaya 3 6 11 · Maraka 2 7', ex: 'Moksha 4 8 12 · Artha 2 6 10 · Kama 3 7 11 · Dharma 1 5 9.', tag: 'Predictive' },
   { g: 'pred', t: 'Baladi avastha', f: '6° bands — odd sign: Bala, Kumara, Yuva, Vriddha, Mrita · even sign: reverse', ex: 'Taurus 20° (even) → Kumara.', tag: 'Jun 23 Q8g' },
   { g: 'pred', t: 'Exaltation points', f: 'Sun Ar 10 · Moon Ta 3 · Mars Cp 28 · Mercury Vi 15 · Jupiter Cn 5 · Venus Pi 27 · Saturn Li 20 · debilitation = opposite sign, same degree', ex: 'Jupiter debilitated at Capricorn 5°.', tag: 'Every Paper II' },
-  { g: 'pred', t: 'Moon and Sun yogas', f: 'From Moon (no Sun): 2nd Sunapha · 12th Anapha · both Durudhara · neither Kemadruma · from Sun (no Moon, nodes): 2nd Vesi · 12th Vasi · both Ubhayachari', ex: 'Jupiter in a kendra from the Moon → Gajakesari.', tag: 'Dec 23 Q8' },
+  { g: 'pred', t: 'Moon and Sun yogas', f: 'From Moon (no Sun): 2nd Sunapha · 12th Anapha · both Durudhara · neither Kemadruma · from Sun (no Moon, Rahu, Ketu): 2nd Vesi · 12th Vosi (benefic, per notes) · both Ubhayachari', ex: 'Jupiter in a kendra from the Moon → Gajakesari.', tag: 'Dec 23 Q8' },
 ];
 window.FORMULAS = FORMULAS;
 (() => {

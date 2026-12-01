@@ -10,7 +10,7 @@ const pol = (deg, r) => [C + r * Math.cos(deg * Math.PI / 180), C - r * Math.sin
 const svg = (inner) => `<svg viewBox="0 0 300 300" class="rviz" aria-hidden="true">${inner}</svg>`;
 const V = {
   seq: (items, col) => `<div class="rseq">${items.map(([a, b], i) => `<div class="a-pop" style="--d:${0.25 + i * 0.32}s"><b style="--c:${col}">${a}</b>${b ? `<span>${b}</span>` : ''}</div>`).join('')}</div>`,
-  formula: (f, ex) => `<div class="rformula"><p class="a-pop" style="--d:.3s">${f}</p>${ex ? `<p class="rex a-pop" style="--d:1.4s">${ex}</p>` : ''}</div>`,
+  formula: (f, ex, auto) => `<div class="rformula${(auto || f.length > 110) ? ' long' : ''}"><p class="a-pop" style="--d:.3s">${f}</p>${ex ? `<p class="rex a-pop" style="--d:1.4s">${ex}</p>` : ''}</div>`,
   wheel: (hi) => svg(`<circle cx="150" cy="150" r="128" fill="none" stroke="rgba(236,229,210,.25)" stroke-width="30"/>` +
     SIGNS.map((s, i) => { const [x, y] = pol(180 - i * 30 - 15, 128); const [lx, ly] = pol(180 - i * 30, 143); const [lx2, ly2] = pol(180 - i * 30, 113); return `<line x1="${lx}" y1="${ly}" x2="${lx2}" y2="${ly2}" stroke="#0d1129" stroke-width="2"/><text x="${x}" y="${y + 5}" text-anchor="middle" font-size="14" fill="#f3dca0" font-family="Tiro Devanagari Sanskrit">${s.d}</text>`; }).join('') +
     hi.map(([s, lab, col], k) => { const [x, y] = pol(180 - s * 30 - 15, 80); return `<g class="a-pop" style="--d:${0.3 + k * 0.35}s"><line x1="150" y1="150" x2="${x}" y2="${y}" stroke="${col}" stroke-opacity=".35"/><circle cx="${x}" cy="${y}" r="17" fill="${col}"/><text x="${x}" y="${y + 5}" text-anchor="middle" font-size="12" font-weight="700" fill="#121938" font-family="Hanken Grotesk">${lab}</text></g>`; }).join('')),
@@ -86,7 +86,7 @@ const REELS = [
   R('predictive', 'Badhaka in one glance', 'Movable 11th, fixed 9th, dual 7th.', () => V.seq([['Movable lagna', '11th house'], ['Fixed lagna', '9th house'], ['Dual lagna', '7th house'], ['Marakas', '2nd and 7th lords']], col('predictive')), 'Badhaka house for Capricorn?', '11th — Scorpio, Mars.'),
   R('predictive', 'Pancha Mahapurusha', 'Own or exalted sign, in a kendra.', () => V.seq([['Ruchaka', 'Mars'], ['Bhadra', 'Mercury'], ['Hamsa', 'Jupiter'], ['Malavya', 'Venus'], ['Sasa', 'Saturn']], col('predictive')), 'Malavya for Aries lagna?', 'Venus in Libra, the 7th.'),
   R('predictive', 'Yogas from the Moon', 'Look either side of the Moon (not the Sun).', () => V.seq([['2nd from Moon', 'Sunapha'], ['12th from Moon', 'Anapha'], ['Both', 'Durudhara'], ['Neither', 'Kemadruma'], ['Jupiter in kendra', 'Gajakesari']], col('predictive')), 'Planet in the 12th from the Moon makes…?', 'Anapha yoga.'),
-  R('predictive', 'Yogas from the Sun', 'Either side of the Sun, leaving out Moon, Rahu, Ketu.', () => V.seq([['2nd from Sun', 'Vesi'], ['12th from Sun', 'Vasi'], ['Both', 'Ubhayachari'], ['Sun + Mercury', 'Budha-Aditya']], col('predictive')), 'Benefic or malefic — does it matter?', 'Yes: benefics give good results, malefics the adverse kind.'),
+  R('predictive', 'Yogas from the Sun', 'Either side of the Sun, leaving out Moon, Rahu, Ketu.', () => V.seq([['2nd from Sun', 'Vesi — any planet'], ['12th from Sun', 'Vosi — a benefic (notes)'], ['Both', 'Ubhayachari'], ['Sun + Mercury', 'Budha-Aditya']], col('predictive')), 'Per the ICAS notes, what must be in the 12th from the Sun for Vosi?', 'A benefic planet (not the Moon, Rahu or Ketu).'),
   R('predictive', 'House groups', 'Learn the numbers once.', () => V.seq([['Kendra', '1 4 7 10'], ['Trikona', '1 5 9'], ['Dusthana', '6 8 12'], ['Upachaya', '3 6 10 11'], ['Apoklima', '3 6 9 12']], col('predictive')), 'Which are the Trishadaya houses?', '3, 6, 11.'),
   R('predictive', 'Five-fold friendship', 'Natural + temporary = compound.', () => V.seq([['F + F', 'Adhimitra'], ['N + F', 'Mitra'], ['F + E', 'Sama'], ['N + E', 'Shatru'], ['E + E', 'Adhishatru'], ['Temp friend', '2 3 4 10 11 12 away']], col('predictive')), 'Natural enemy + temporary friend =?', 'Sama (neutral).'),
   // ---- added set ----
@@ -133,6 +133,64 @@ const REELS = [
   R('predictive', 'Baladi avastha', 'A planet\'s age by degree.', () => V.seq([['0–6°', 'Bala (odd) · Mrita (even)'], ['6–12°', 'Kumara · Vriddha'], ['12–18°', 'Yuva · Yuva'], ['18–24°', 'Vriddha · Kumara'], ['24–30°', 'Mrita · Bala']], col('predictive')), 'Planet at Taurus 20°?', 'Kumara (even sign).'),
 ];
 
+/* ---------- rule reels generated from the notes-based data tables ---------- */
+V.chart = (lag, by, hl) => `<div class="rchart">${northSVG(lag, by, { highlightHouse: hl })}</div>`;
+const VRULES = {
+  D2: [['Parts', '2 × 15°'], ['Odd sign', '0–15 Sun (Leo) · 15–30 Moon (Cancer)'], ['Even sign', '0–15 Moon (Cancer) · 15–30 Sun (Leo)']],
+  D3: [['Parts', '3 × 10°'], ['0–10°', 'same sign'], ['10–20°', '5th sign'], ['20–30°', '9th sign']],
+  D4: [['Parts', '4 × 7°30′'], ['0–7°30′', 'same sign'], ['7°30′–15°', '4th sign'], ['15°–22°30′', '7th sign'], ['22°30′–30°', '10th sign']],
+  D7: [['Parts', '7 × 4°17′08″'], ['Odd sign', 'count from the same sign'], ['Even sign', 'count from the 7th sign']],
+  D9: [['Parts', '9 × 3°20′ (= padas)'], ['Movable', 'count from the same sign'], ['Fixed', 'count from the 9th'], ['Dual', 'count from the 5th']],
+  D10: [['Parts', '10 × 3°'], ['Odd sign', 'count from the same sign'], ['Even sign', 'count from the 9th sign']],
+  D12: [['Parts', '12 × 2°30′'], ['All signs', 'count from the same sign']],
+  D16: [['Parts', '16 × 1°52′30″'], ['Movable', 'from Aries'], ['Fixed', 'from Leo'], ['Dual', 'from Sagittarius']],
+  D30: [['Odd', 'Mars 5 · Saturn 5 · Jupiter 8 · Mercury 7 · Venus 5'], ['Odd signs', 'Aries · Aquarius · Sagittarius · Gemini · Libra'], ['Even', 'Venus 5 · Mercury 7 · Jupiter 8 · Saturn 5 · Mars 5'], ['Even signs', 'Taurus · Virgo · Pisces · Capricorn · Scorpio']],
+  D40: [['Parts', '40 × 0°45′'], ['Odd sign', 'count from Aries'], ['Even sign', 'count from Libra']],
+  D60: [['Parts', '60 × 0°30′'], ['All signs', 'count from the same sign']],
+};
+const TAGN = { FB: 'Functional benefic', FM: 'Functional malefic', FN: 'Neutral', YK: 'Yogakaraka', Mr: 'Maraka', Bd: 'Badhakesh' };
+const FGROUP = { time: 'math', panchanga: 'math', dasha: 'math', varga: 'math', bhava: 'math', astro: 'astronomy', pred: 'predictive' };
+function ruleReels() {
+  const rules = [], forms = [], SEVENP = ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn'];
+  // planets: dignities and profile
+  SEVENP.forEach((p) => {
+    const g = PL[p]; const marks = {};
+    const put = (sg, lab, c) => { marks[sg] = marks[sg] ? [marks[sg][0] + '/' + lab, marks[sg][1]] : [lab, c]; };
+    put(g.ex[0], 'Ex', '#7fcf9f'); put(g.deb[0], 'Db', '#e8705f'); g.own.forEach((o) => put(o, 'Own', '#e9b44c')); put(g.mt[0], 'MT', '#8fb2ee');
+    rules.push(R('predictive', `${p}: dignities`, `Exalted ${SIGNS[g.ex[0]].n} ${g.ex[1]}°, debilitated ${SIGNS[g.deb[0]].n} ${g.deb[1]}°, moolatrikona ${SIGNS[g.mt[0]].n} ${g.mt[1]}°–${g.mt[2]}°, own ${g.own.map((o) => SIGNS[o].n).join(' & ')}.`, () => V.wheel(Object.entries(marks).map(([sg, [lab, c]]) => [+sg, lab.length > 6 ? lab.replace('Own/', 'O/') : lab, c])), `${p}'s moolatrikona?`, `${SIGNS[g.mt[0]].n} ${g.mt[1]}°–${g.mt[2]}°.`));
+  });
+  PORDER.forEach((p) => {
+    const g = PL[p]; const r = NATREL[p];
+    rules.push(R('predictive', `${p} (${g.s})`, g.kar, () => V.seq([['Nature', g.nat], ['Court · avatar', `${g.cab} · ${g.av}`], ['Guna · tattva', `${g.guna} · ${g.tat}`], ['Gender · varna', `${g.sex} · ${g.varna}`], ['Dasha · gem', `${g.dasha} y · ${g.gem}`], ['Aspects', ASPECTS[p].map(ord).join(', ')], ...(r ? [['Friends · enemies', `${r.F.join(', ') || '—'} · ${r.E.join(', ') || 'none'}`]] : [])], g.col), `How many years is ${p}'s Vimshottari dasha?`, `${g.dasha} years.`));
+  });
+  // lagnas (functional nature from the ICAS notes table)
+  SIGNS.forEach((sg, i) => {
+    const f = lagnaFacts(i); const row = FUNC_TABLE[i]; const by = {};
+    const fb = [], fm = []; SEVENP.forEach((p, k) => { const t = row[k]; if (t.startsWith('FB') || t.startsWith('YK')) fb.push(p); if (t.startsWith('FM')) fm.push(p); });
+    for (let h = 0; h < 12; h++) by[(i + h) % 12] = [{ t: SIGN_LORD[(i + h) % 12].slice(0, 2), col: '#a9a9c4' }];
+    const qs = [[`Yogakaraka for ${sg.n} lagna?`, f.yk ? `${f.yk} (houses ${housesOwned(i, f.yk).join(' and ')}).` : 'None.'], [`Badhakesh for ${sg.n} lagna?`, `${f.badhakaLord} — lord of the ${ord(f.badhakaHouse)} (${SIGNS[f.badhakaSign].n}).`], [`Marakas for ${sg.n} lagna?`, `${[...new Set(f.marakas)].join(' and ')} (2nd and 7th lords).`]];
+    const [q, a] = qs[i % 3];
+    rules.push(R('predictive', `${sg.n} lagna`, `Lord ${f.lord}. Functional benefics ${fb.join(', ') || '—'}; malefics ${fm.join(', ') || '—'} (ICAS table).`, () => V.seq([['Lagna lord', f.lord], ['Yogakaraka', f.yk || 'none'], ['Badhaka', `${ord(f.badhakaHouse)} · ${f.badhakaLord}`], ['Marakas', [...new Set(f.marakas)].join(', ')], ['8th lord', f.eighth], ['Benefics', fb.join(', ') || '—']], col('predictive')), q, a));
+  });
+  // signs
+  SIGNS.forEach((sg, i) => rules.push(R('predictive', `${sg.n} — ${sg.s}`, sg.traits, () => V.seq([['Lord', sg.lord], ['Element · modality', `${sg.el} · ${sg.mod}`], ['Nature', sg.sex], ['Rising', `${sg.rise} · ${sg.strong.toLowerCase()}`], ['Varna · direction', `${sg.varna} · ${sg.dir}`], ['Body', sg.body], ['Limbs', sg.limbs]], col('predictive')), `Which body part does ${sg.n} rule?`, sg.body + '.')));
+  // houses
+  (window.BHAVA || []).forEach(([n, k, kar, body], i) => { const h = i + 1; const groups = Object.keys(window.HOUSE_CLASS || {}).filter((g) => window.HOUSE_CLASS[g].includes(h));
+    rules.push(R('predictive', `${ord(h)} house — ${n}`, k, () => V.seq([['Karaka', kar], ['Body', body], ['Groups', groups.join(', ')], ['Bhavat bhavam', `${ord(((h - 1) * 2) % 12 + 1)} repeats it · ${ord((h + 10) % 12 + 1)} is its loss`]], col('predictive')), `Karaka of the ${ord(h)} house?`, kar + '.')); });
+  // nakshatra lords
+  DASHA_ORDER.forEach((lord, k) => { const ns = [k, k + 9, k + 18];
+    rules.push(R('math', `${lord}'s nakshatras`, `${lord} rules three nakshatras, 120° apart, and a ${PL[lord].dasha}-year dasha.`, () => V.seq(ns.map((i) => [NAK[i].n, `${fmtLon(i * NAKSPAN)} – ${fmtLon((i + 1) * NAKSPAN - 1e-6)}`]).concat([['Dasha', `${PL[lord].dasha} years · ${ord(k + 1)} in the cycle`]]), PL[lord].col), `Which planet rules ${NAK[ns[1]].n}?`, `${lord}.`)); });
+  // vargas — rule plus two worked examples computed from the rule
+  Object.keys(VRULES).forEach((v) => { const ex1 = 2 * 30 + 17.5, ex2 = 3 * 30 + 17.5;
+    rules.push(R('math', `${v} ${VARGAS[v].name}`, `Used for ${VARGAS[v].use.toLowerCase()}. Gemini 17°30′ → ${SIGNS[VARGAS[v].f(ex1)].n}; Cancer 17°30′ → ${SIGNS[VARGAS[v].f(ex2)].n}.`, () => V.seq(VRULES[v], col('math')), `Gemini 17°30′ in the ${v}?`, `${SIGNS[VARGAS[v].f(ex1)].n} — ${VARGAS[v].how(ex1)}.`)); });
+  // yogas (definitions as in the notes)
+  (window.YOGA_DEFS || []).forEach((y) => { const by = {}; Object.entries(y.ex.pl).forEach(([p, sg]) => (by[sg] = by[sg] || []).push({ t: PL[p].a, col: PL[p].col }));
+    rules.push(R('predictive', `${y.n} yoga`, y.rule.replace(/<[^>]+>/g, ''), () => V.chart(y.ex.lag, by, y.ex.hl), `Results of ${y.n} yoga?`, y.res)); });
+  // every formula
+  (window.FORMULAS || []).forEach((f) => forms.push(R(FGROUP[f.g] || 'math', f.t, f.ex.replace(/<[^>]+>/g, ''), () => V.formula(f.f.replace(/ · /g, '<br>'), '', true), `State the rule: ${f.t}.`, f.f.replace(/<br>/g, ' · '))));
+  return { rules, forms };
+}
+
 App.sectionCounts = App.sectionCounts || {};
 App.register('reels', (root) => {
   root.innerHTML = '';
@@ -141,8 +199,9 @@ App.register('reels', (root) => {
   let filter = localStorage.getItem('praveena.reels.subj') || '';
   const wrap = el(`<section class="reels" aria-label="Concept reels">
     <div class="reel-start" id="rs">
-      <div class="rs-in"><p class="rs-deva" aria-hidden="true">रील</p><h1>Concept reels</h1><p>${REELS.length} short animated cards across all four subjects. Swipe up for the next one; each plays for about ten seconds. Tap ? to test yourself.</p>
+      <div class="rs-in"><p class="rs-deva" aria-hidden="true">रील</p><h1>Concept reels</h1><p>Short animated cards across all four subjects — hand-made concept reels, a reel for every rule in the notes, and every formula. Swipe up for the next one; each plays for about ten seconds. Tap ? to test yourself.</p>
         <p class="rs-label">Subject</p><div class="chips" id="rs-subj"></div>
+        <p class="rs-label">Deck</p><div class="chips" id="rs-deck"></div>
         <p class="rs-label">Order</p><div class="chips" id="rs-order"></div>
         <p class="rs-label">Background music</p><div class="chips" id="rs-mood"></div>
         <button class="btn solid rs-go" id="rs-go" type="button">Start reels</button><p class="small rs-note">Music streams from JioSaavn through a public API. Songs belong to their artists and labels.</p></div></div>
@@ -153,6 +212,9 @@ App.register('reels', (root) => {
 
   let mood = localStorage.getItem('praveena.reels.mood') || 'flute';
   let order = localStorage.getItem('praveena.reels.order') || 'shuffle';
+  const GEN = ruleReels(); const DECKS = { concepts: REELS, rules: GEN.rules, formulas: GEN.forms, all: [...REELS, ...GEN.rules, ...GEN.forms] };
+  let deck = localStorage.getItem('praveena.reels.deck') || 'concepts';
+  $('#rs-deck', wrap).replaceWith(Object.assign(segmented([['concepts', `Concepts (${REELS.length})`], ['rules', `Every rule (${GEN.rules.length})`], ['formulas', `Formulas (${GEN.forms.length})`], ['all', `All (${DECKS.all.length})`]], deck, (v) => { deck = v; localStorage.setItem('praveena.reels.deck', v); }), { id: 'rs-deck' }));
   $('#rs-order', wrap).replaceWith(Object.assign(segmented([['shuffle', 'Shuffled'], ['seq', 'By subject']], order, (v) => { order = v; localStorage.setItem('praveena.reels.order', v); }), { id: 'rs-order' }));
   $('#rs-mood', wrap).replaceWith(Object.assign(segmented(MOODS.map(([k, n]) => [k, n]), mood, (v) => { mood = v; localStorage.setItem('praveena.reels.mood', v); }), { id: 'rs-mood' }));
   $('#rs-subj', wrap).replaceWith(Object.assign(segmented([['', 'All'], ...Object.entries(SUBJ).map(([k, v]) => [k, v[0]])], filter, (v) => { filter = v; localStorage.setItem('praveena.reels.subj', v); }), { id: 'rs-subj' }));
@@ -182,7 +244,7 @@ App.register('reels', (root) => {
   /* ---------- feed ---------- */
   const feed = $('#feed', wrap); let list = [], cur = -1, elapsed = 0, playing = true; const DUR = 10000;
   function build() {
-    list = REELS.filter((r) => !filter || r.s === filter);
+    list = (DECKS[deck] || REELS).filter((r) => !filter || r.s === filter);
     if (order === 'shuffle') list = list.map((r) => [Math.random(), r]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
     feed.innerHTML = list.map((r, i) => `<article class="reel" data-i="${i}"><div class="reel-card" style="--c1:${SUBJ[r.s][1]}">
       <div class="rprog"><i></i></div>

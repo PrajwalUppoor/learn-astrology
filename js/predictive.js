@@ -3,7 +3,7 @@
 const BHAVA = [
   ['Tanu', 'Self, body, health, appearance, character, fame, birthplace', 'Sun', 'Head'],
   ['Dhana', 'Wealth, family, speech, face, right eye, food, early education, death (maraka)', 'Jupiter (wealth), Mercury (speech)', 'Face, right eye'],
-  ['Sahaja / Bhratru', 'Younger siblings, courage, efforts, short travels, communication, neighbours, hobbies', 'Mars', 'Right ear, neck, right shoulder and arm'],
+  ['Sahaja / Bhratru', 'Younger siblings, courage, efforts, short travels, communication, neighbours, hobbies', 'Mars; Mercury (communication)', 'Right ear, neck, right shoulder and arm'],
   ['Sukha / Matru', 'Mother, home, land and buildings, vehicles, happiness, education, mind', 'Moon (mother), Mars (land), Venus (vehicles), Mercury (education)', 'Chest, heart'],
   ['Putra', 'Children, intelligence, purva punya, mantra, devotion, speculation, higher education', 'Jupiter', 'Upper abdomen, stomach'],
   ['Ripu / Shatru', 'Enemies, debts (runa), disease (roga), litigation, service, maternal uncle, obstacles', 'Mars, Saturn; Mercury (maternal uncle)', 'Waist, intestines'],
@@ -171,9 +171,9 @@ const YOGA_DEFS = [
   { n: 'Shakata', g: 'Lunar', rule: 'Moon in the 6th, 8th or 12th from Jupiter.', res: 'Ups and downs like a cart wheel; insecurity.', ex: { lag: 0, pl: { Jupiter: 1, Moon: 6 }, hl: [2, 7] } },
   { n: 'Chandradhi (Adhi)', g: 'Lunar', rule: 'Benefics in the 6th, 7th and/or 8th from the Moon.', res: 'High position, wealth, victory over rivals.', ex: { lag: 0, pl: { Moon: 0, Mercury: 5, Jupiter: 6, Venus: 7 }, hl: [6, 7, 8] } },
   { n: 'Amala', g: 'Lunar / lagna', rule: 'A benefic in the 10th from lagna or the Moon.', res: 'Spotless reputation, charitable, honoured.', ex: { lag: 0, pl: { Jupiter: 9 }, hl: [10] } },
-  { n: 'Vesi', g: 'Solar', rule: 'Any planet other than the Moon in the 2nd from the Sun (BPHS); Rahu and Ketu are also excluded (Saravali).', res: 'With a benefic: lucky, virtuous, balanced, wealthy. With a malefic: the adverse kind — harsh speech, troubles.', ex: { lag: 0, pl: { Sun: 4, Mars: 5 }, hl: [5, 6] } },
-  { n: 'Vasi (Vosi)', g: 'Solar', rule: 'Any planet other than the Moon in the 12th from the Sun (BPHS); Rahu and Ketu are also excluded (Saravali).', res: 'With a benefic: skilful, charitable, learned, famous. With a malefic: the adverse kind. The ICAS notes describe only the benefic case, which is why they say “benefic planet”.', ex: { lag: 0, pl: { Sun: 4, Mercury: 3 }, hl: [4, 5] } },
-  { n: 'Ubhayachari', g: 'Solar', rule: 'Planets other than the Moon (and Rahu, Ketu) in both the 2nd and the 12th from the Sun.', res: 'With benefics: king-like, eloquent, fortunate. Afflicted by malefics, the results turn contrary.', ex: { lag: 0, pl: { Sun: 4, Mercury: 3, Venus: 5 }, hl: [4, 5, 6] } },
+  { n: 'Vesi', g: 'Solar', rule: 'ICAS notes: a planet (except Moon, Rahu and Ketu) in the 2nd from the Sun. (BPHS: any planet but the Moon.)', res: 'Lucky, rich, honoured, happy, virtuous, balanced, kind and dignified. Classical texts add: with a malefic the results turn adverse.', ex: { lag: 0, pl: { Sun: 4, Mars: 5 }, hl: [5, 6] } },
+  { n: 'Vasi (Vosi)', g: 'Solar', rule: 'ICAS notes: a <b>benefic</b> planet (except Moon, Rahu and Ketu) in the 12th from the Sun. (BPHS counts any planet but the Moon, giving adverse results with a malefic.)', res: 'Venus: virtuous, charming, diplomatic. Jupiter: strong, intelligent, wise. Mercury: obedient, beautiful, melodious speech.', ex: { lag: 0, pl: { Sun: 4, Mercury: 3 }, hl: [4, 5] } },
+  { n: 'Ubhayachari', g: 'Solar', rule: 'ICAS notes: a planet (except Moon, Rahu and Ketu) in both the 2nd and the 12th from the Sun — Vesi and Vosi together.', res: 'King or equal to a king, excellent oratory, fortune, enthusiasm and comforts. Confronted by malefics, the results turn contrary.', ex: { lag: 0, pl: { Sun: 4, Mercury: 3, Venus: 5 }, hl: [4, 5, 6] } },
   { n: 'Budha-Aditya', g: 'Solar', rule: 'Sun and Mercury together. Best in Gemini, Leo or Virgo, when Mercury is not deeply combust.', res: 'Intelligence, sudden rise, status.', ex: { lag: 0, pl: { Sun: 4, Mercury: 4 }, hl: [5] } },
   { n: 'Viparita Raja (Harsha, Sarala, Vimala)', g: 'Lagna', rule: 'Lord of 6, 8 or 12 placed in 6 (Harsha), 8 (Sarala) or 12 (Vimala). Unlike ordinary raja yogas, success comes after a reversal — through the fall of enemies or obstacles.', res: 'Harsha: health, victory. Sarala: long life, fearless. Vimala: frugal, independent, good conduct.', ex: { lag: 0, pl: { Mercury: 7 }, hl: [6, 8] } },
   { n: 'Neecha Bhanga Raja', g: 'Lagna', rule: 'A debilitated planet\'s fall is cancelled: e.g. the lord of its debilitation sign or exaltation sign is in a kendra from lagna or Moon, or the planet is aspected by its debilitation lord.', res: 'Rise after early struggle; can give raja yoga results.', ex: { lag: 0, pl: { Jupiter: 9, Saturn: 3 }, hl: [10, 4] } },
@@ -239,5 +239,6 @@ function analyzer(b) {
   render();
 }
 
+window.YOGA_DEFS = YOGA_DEFS; window.BHAVA = BHAVA; window.HOUSE_CLASS = CLASS;
 App.register('predictive', (root) => buildPage(root, { key: 'predictive', deva: 'फलित', title: 'Predictive Astrology', lead: 'Paper II, Part 2. Signs, houses and planets as things you can click, the lagna-by-lagna tables that fill-in-the-blanks come from, and an analyser that reads a whole chart.', sections: SECTIONS }));
 })();
